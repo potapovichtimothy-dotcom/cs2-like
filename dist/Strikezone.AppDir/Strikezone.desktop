@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Strikezone Tactical
+Exec=AppRun
+Icon=Strikezone
+Type=Application
+Categories=Game;
+Terminal=false
