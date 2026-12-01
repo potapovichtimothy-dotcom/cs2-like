@@ -39,6 +39,16 @@ var enemies: Array[Dictionary] = []
 var tracers: Array[Dictionary] = []
 var menu_layer: CanvasLayer
 var menu_panel: PanelContainer
+var menu_column: VBoxContainer
+var menu_title: Label
+var menu_subtitle: Label
+var mode_buttons: VBoxContainer
+var bot_team_buttons: VBoxContainer
+var network_form: VBoxContainer
+var network_status: Label
+var network_url_input: LineEdit
+var room_input: LineEdit
+var player_name_input: LineEdit
 var hud_layer: CanvasLayer
 var hud_label: Label
 var center_label: Label
@@ -61,6 +71,16 @@ var mobile_actions := {
 	"objective": false
 }
 var mobile_look_touch := -1
+var game_mode := "bots"
+var network_peer := WebSocketPeer.new()
+var network_connected := false
+var network_connecting := false
+var network_player_id := ""
+var network_player_name := "Игрок"
+var network_room := ""
+var network_send_timer := 0.0
+var remote_players: Dictionary = {}
+var network_spawn_position := Vector3.ZERO
 
 func _ready() -> void:
 	get_window().title = "STRIKEZONE: TACTICAL"
@@ -171,49 +191,287 @@ func _create_menu() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(340, 105)
-	menu_panel.custom_minimum_size = Vector2(600, 510)
+	menu_panel.position = Vector2(300, 75)
+	menu_panel.custom_minimum_size = Vector2(680, 570)
 	menu_layer.add_child(menu_panel)
-	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 18)
-	menu_panel.add_child(column)
-	var title := Label.new()
-	title.text = "STRIKEZONE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 38)
-	title.add_theme_color_override("font_color", Color("#f0c75e"))
-	column.add_child(title)
-	var subtitle := Label.new()
-	subtitle.text = "ТАКТИЧЕСКИЙ РАУНД • ВЫБЕРИТЕ СТОРОНУ"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 16)
-	column.add_child(subtitle)
+	menu_column = VBoxContainer.new()
+	menu_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	menu_column.add_theme_constant_override("separation", 14)
+	menu_panel.add_child(menu_column)
+	menu_title = Label.new()
+	menu_title.text = "STRIKEZONE"
+	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_title.add_theme_font_size_override("font_size", 38)
+	menu_title.add_theme_color_override("font_color", Color("#f0c75e"))
+	menu_column.add_child(menu_title)
+	menu_subtitle = Label.new()
+	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_subtitle.add_theme_font_size_override("font_size", 16)
+	menu_column.add_child(menu_subtitle)
+	mode_buttons = VBoxContainer.new()
+	mode_buttons.add_theme_constant_override("separation", 12)
+	menu_column.add_child(mode_buttons)
+	var bot_mode_button := Button.new()
+	bot_mode_button.text = "ИГРАТЬ С БОТАМИ"
+	bot_mode_button.custom_minimum_size = Vector2(0, 58)
+	bot_mode_button.pressed.connect(_show_bot_team_selection)
+	mode_buttons.add_child(bot_mode_button)
+	var network_mode_button := Button.new()
+	network_mode_button.text = "СЕТЕВАЯ ИГРА"
+	network_mode_button.custom_minimum_size = Vector2(0, 58)
+	network_mode_button.pressed.connect(_show_network_form)
+	mode_buttons.add_child(network_mode_button)
+	bot_team_buttons = VBoxContainer.new()
+	bot_team_buttons.add_theme_constant_override("separation", 10)
+	menu_column.add_child(bot_team_buttons)
 	var t_button := Button.new()
-	t_button.text = "ИГРАТЬ ЗА ТЕРРОРИСТОВ  —  установить бомбу"
+	t_button.text = "ТЕРРОРИСТЫ"
 	t_button.custom_minimum_size = Vector2(0, 58)
 	t_button.pressed.connect(_select_team.bind("T"))
-	column.add_child(t_button)
+	bot_team_buttons.add_child(t_button)
 	var ct_button := Button.new()
-	ct_button.text = "ИГРАТЬ ЗА СПЕЦНАЗ  —  остановить и обезвредить"
+	ct_button.text = "СПЕЦНАЗ"
 	ct_button.custom_minimum_size = Vector2(0, 58)
 	ct_button.pressed.connect(_select_team.bind("CT"))
-	column.add_child(ct_button)
+	bot_team_buttons.add_child(ct_button)
+	var bot_back := Button.new()
+	bot_back.text = "НАЗАД К ВЫБОРУ РЕЖИМА"
+	bot_back.pressed.connect(_show_mode_selection)
+	bot_team_buttons.add_child(bot_back)
+	network_form = VBoxContainer.new()
+	network_form.add_theme_constant_override("separation", 8)
+	menu_column.add_child(network_form)
+	network_url_input = LineEdit.new()
+	network_url_input.placeholder_text = "wss://адрес-сервера"
+	network_url_input.text = str(ProjectSettings.get_setting("network/server_url", ""))
+	network_form.add_child(network_url_input)
+	room_input = LineEdit.new()
+	room_input.placeholder_text = "Код комнаты, например arena-1"
+	room_input.text = "arena-1"
+	network_form.add_child(room_input)
+	player_name_input = LineEdit.new()
+	player_name_input.placeholder_text = "Имя игрока"
+	player_name_input.text = "Игрок"
+	network_form.add_child(player_name_input)
+	var network_team_row := HBoxContainer.new()
+	network_form.add_child(network_team_row)
+	var network_t_button := Button.new()
+	network_t_button.text = "ТЕРРОРИСТЫ"
+	network_t_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	network_t_button.pressed.connect(_connect_network.bind("T"))
+	network_team_row.add_child(network_t_button)
+	var network_ct_button := Button.new()
+	network_ct_button.text = "СПЕЦНАЗ"
+	network_ct_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	network_ct_button.pressed.connect(_connect_network.bind("CT"))
+	network_team_row.add_child(network_ct_button)
+	network_status = Label.new()
+	network_status.text = "Все участники вводят одинаковый адрес и код комнаты."
+	network_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	network_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	network_form.add_child(network_status)
+	var network_back := Button.new()
+	network_back.text = "НАЗАД К ВЫБОРУ РЕЖИМА"
+	network_back.pressed.connect(_show_mode_selection)
+	network_form.add_child(network_back)
 	var hint := Label.new()
-	hint.text = "Выбор стороны: клавиши 1 / 2 или кнопки ниже"
+	hint.text = "Выберите режим игры"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color("#a9bac5"))
-	column.add_child(hint)
+	menu_column.add_child(hint)
 	update_label = Label.new()
 	update_label.text = "Проверяем обновления…"
 	update_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	update_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(update_label)
+	menu_column.add_child(update_label)
 	update_button = Button.new()
 	update_button.text = "ПРОВЕРИТЬ ОБНОВЛЕНИЯ"
 	update_button.custom_minimum_size = Vector2(0, 48)
 	update_button.pressed.connect(_on_update_button_pressed)
-	column.add_child(update_button)
+	menu_column.add_child(update_button)
+	_show_mode_selection()
+
+func _show_mode_selection() -> void:
+	menu_subtitle.text = "ТАКТИЧЕСКИЙ ШУТЕР • ВЫБЕРИТЕ РЕЖИМ"
+	mode_buttons.visible = true
+	bot_team_buttons.visible = false
+	network_form.visible = false
+
+func _show_bot_team_selection() -> void:
+	game_mode = "bots"
+	menu_subtitle.text = "ИГРА С БОТАМИ • ВЫБЕРИТЕ СТОРОНУ"
+	mode_buttons.visible = false
+	bot_team_buttons.visible = true
+	network_form.visible = false
+
+func _show_network_form() -> void:
+	game_mode = "network"
+	menu_subtitle.text = "СЕТЕВАЯ ИГРА • ПОДКЛЮЧИТЕСЬ К КОМНАТЕ"
+	mode_buttons.visible = false
+	bot_team_buttons.visible = false
+	network_form.visible = true
+	network_status.text = "Введите адрес WebSocket-сервера и общий код комнаты."
+
+func _connect_network(side: String) -> void:
+	var server_url := network_url_input.text.strip_edges()
+	if not server_url.begins_with("wss://") and not server_url.begins_with("ws://"):
+		network_status.text = "Адрес должен начинаться с wss:// (или ws:// для тестов)."
+		return
+	network_room = room_input.text.strip_edges()
+	if network_room.length() < 3 or network_room.length() > 32 or not network_room.is_valid_filename():
+		network_status.text = "Код комнаты: 3–32 символа, только буквы, цифры, _ и -."
+		return
+	var player_name := player_name_input.text.strip_edges()
+	if player_name.is_empty():
+		player_name = "Игрок"
+	network_player_name = player_name.substr(0, 20)
+	player_team = side
+	enemy_team = "CT" if side == "T" else "T"
+	network_peer = WebSocketPeer.new()
+	network_connecting = true
+	network_connected = false
+	network_status.text = "Подключаемся к серверу…"
+	var error := network_peer.connect_to_url(server_url)
+	if error != OK:
+		network_connecting = false
+		network_status.text = "Не удалось подключиться (код %d)." % error
+		return
+
+func _poll_network(delta: float) -> void:
+	if not network_connecting and not network_connected:
+		return
+	network_peer.poll()
+	var state := network_peer.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		if network_connecting:
+			network_connecting = false
+			network_connected = true
+			var join_message := {
+				"type": "join",
+				"room": network_room,
+				"name": network_player_name,
+				"team": player_team
+			}
+			network_peer.send_text(JSON.stringify(join_message))
+		while network_peer.get_available_packet_count() > 0:
+			var parsed: Variant = JSON.parse_string(network_peer.get_packet().get_string_from_utf8())
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_handle_network_message(parsed)
+	elif state == WebSocketPeer.STATE_CLOSED:
+		if network_connected or network_connecting:
+			network_status.text = "Соединение с сервером потеряно."
+			network_connected = false
+			network_connecting = false
+			network_player_id = ""
+			if game_mode == "network" and not menu_open:
+				_end_round(false)
+		return
+	if network_connected and not menu_open and not game_over:
+		network_send_timer -= delta
+		if network_send_timer <= 0.0:
+			network_send_timer = 0.05
+			_send_network_state()
+		_update_remote_players(delta)
+
+func _handle_network_message(message: Dictionary) -> void:
+	match str(message.get("type", "")):
+		"welcome":
+			network_player_id = str(message.get("id", ""))
+			bomb_planted = bool(message.get("bomb_planted", false))
+			bomb_timer = float(message.get("bomb_timer", 40.0))
+			network_status.text = "В комнате %s. Игроков: %d" % [network_room, message.get("players", []).size()]
+			for remote in message.get("players", []):
+				if typeof(remote) == TYPE_DICTIONARY:
+					if str(remote.get("id", "")) == network_player_id:
+						network_spawn_position = Vector3(float(remote.get("x", 0.0)), 0.0, float(remote.get("z", 0.0)))
+					_apply_remote_state(remote)
+			menu_open = false
+			menu_layer.visible = false
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if OS.get_name() == "Android" else Input.MOUSE_MODE_CAPTURED
+			_start_round()
+		"state":
+			bomb_planted = bool(message.get("bomb_planted", bomb_planted))
+			bomb_timer = float(message.get("bomb_timer", bomb_timer))
+			var round_result := str(message.get("round_result", ""))
+			if round_result == "defused" and not game_over:
+				_end_round(player_team == "CT")
+				status_message = "БОМБА ОБЕЗВРЕЖЕНА • ПОБЕДА СПЕЦНАЗА" if player_team == "CT" else "БОМБА ОБЕЗВРЕЖЕНА"
+			elif round_result == "exploded" and not game_over:
+				_end_round(player_team == "T")
+				status_message = "БОМБА ВЗОРВАЛАСЬ • ПОБЕДА ТЕРРОРИСТОВ" if player_team == "T" else "БОМБА ВЗОРВАЛАСЬ"
+			for remote_id in remote_players.keys():
+				remote_players[remote_id].seen = false
+			for remote in message.get("players", []):
+				if typeof(remote) == TYPE_DICTIONARY:
+					if str(remote.get("id", "")) == network_player_id:
+						player_health = int(remote.get("health", player_health))
+					else:
+						_apply_remote_state(remote)
+			for remote_id in remote_players.keys():
+				if not remote_players[remote_id].seen:
+					remote_players[remote_id].body.queue_free()
+					remote_players.erase(remote_id)
+			_check_network_round_winner()
+		"error":
+			network_status.text = str(message.get("message", "Ошибка сетевой комнаты."))
+			network_connected = false
+			network_peer.close()
+
+func _apply_remote_state(state: Dictionary) -> void:
+	var remote_id := str(state.get("id", ""))
+	if remote_id.is_empty() or remote_id == network_player_id:
+		return
+	var side := str(state.get("team", "CT"))
+	if not TEAM_COLORS.has(side):
+		side = "CT"
+	var target := Vector3(
+		clampf(float(state.get("x", 0.0)), -21.2, 21.2),
+		0.0,
+		clampf(float(state.get("z", 0.0)), -14.2, 14.2)
+	)
+	if not remote_players.has(remote_id):
+		var remote_body := _make_actor(target, TEAM_COLORS[side])
+		remote_body.set_meta("team", side)
+		remote_players[remote_id] = {"body": remote_body, "target": target, "yaw": 0.0, "name": str(state.get("name", "Игрок")), "seen": true}
+	var remote: Dictionary = remote_players[remote_id]
+	remote.target = target
+	remote.yaw = float(state.get("yaw", 0.0))
+	remote.name = str(state.get("name", "Игрок"))
+	remote.seen = true
+	remote.body.visible = int(state.get("health", 100)) > 0
+	remote.body.set_meta("health", int(state.get("health", 100)))
+
+func _update_remote_players(delta: float) -> void:
+	for remote in remote_players.values():
+		var body: CharacterBody3D = remote.body
+		body.position = body.position.lerp(remote.target, minf(delta * 14.0, 1.0))
+		body.rotation.y = float(remote.yaw)
+
+func _check_network_round_winner() -> void:
+	if game_over:
+		return
+	var team_counts := {"T": 0, "CT": 0}
+	if player_health > 0:
+		team_counts[player_team] += 1
+	for remote in remote_players.values():
+		if int(remote.body.get_meta("health", 100)) > 0:
+			team_counts[str(remote.body.get_meta("team", "CT"))] += 1
+	if team_counts["T"] + team_counts["CT"] < 2:
+		return
+	if team_counts[enemy_team] == 0:
+		_end_round(true)
+	elif team_counts[player_team] == 0:
+		_end_round(false)
+
+func _send_network_state() -> void:
+	if network_peer.get_ready_state() != WebSocketPeer.STATE_OPEN or not is_instance_valid(player):
+		return
+	network_peer.send_text(JSON.stringify({
+		"type": "state",
+		"x": player.position.x,
+		"z": player.position.z,
+		"yaw": player_yaw
+	}))
 
 func _check_for_updates() -> void:
 	var repository := str(ProjectSettings.get_setting("updates/github_repository", "")).strip_edges()
@@ -409,6 +667,7 @@ func _set_mobile_action(action: String, pressed: bool) -> void:
 	mobile_actions[action] = pressed
 
 func _select_team(side: String) -> void:
+	game_mode = "bots"
 	player_team = side
 	enemy_team = "CT" if side == "T" else "T"
 	menu_open = false
@@ -439,18 +698,22 @@ func _start_round() -> void:
 	if is_instance_valid(player):
 		player.queue_free()
 	var spawn_x := -18.0 if player_team == "T" else 18.0
-	player = _make_actor(Vector3(spawn_x, 0.0, 0.0), TEAM_COLORS[player_team])
+	var spawn := Vector3(spawn_x, 0.0, 0.0)
+	if game_mode == "network":
+		spawn = network_spawn_position
+	player = _make_actor(spawn, TEAM_COLORS[player_team])
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 1.55, 0)
 	camera.current = true
 	player.add_child(camera)
-	for i in range(4):
-		var lane := float(i - 2) * 2.0
-		allies.append(_make_bot(player_team, Vector3(spawn_x + (2.0 if player_team == "T" else -2.0), 0.0, lane)))
-	var enemy_spawn_x := 18.0 if player_team == "T" else -18.0
-	for i in range(5):
-		var lane := float(i - 2) * 2.3
-		enemies.append(_make_bot(enemy_team, Vector3(enemy_spawn_x, 0.0, lane)))
+	if game_mode == "bots":
+		for i in range(4):
+			var lane := float(i - 2) * 2.0
+			allies.append(_make_bot(player_team, Vector3(spawn_x + (2.0 if player_team == "T" else -2.0), 0.0, lane)))
+		var enemy_spawn_x := 18.0 if player_team == "T" else -18.0
+		for i in range(5):
+			var lane := float(i - 2) * 2.3
+			enemies.append(_make_bot(enemy_team, Vector3(enemy_spawn_x, 0.0, lane)))
 	status_message = "РАУНД %d • ВЫ ЗА %s" % [round_number, TEAM_NAMES[player_team]]
 	message_timer = 4.0
 
@@ -486,23 +749,21 @@ func _make_bot(side: String, position: Vector3) -> Dictionary:
 
 func _process(delta: float) -> void:
 	_detect_device()
+	_poll_network(delta)
 	if menu_open:
-		if Input.is_key_pressed(KEY_1):
+		if bot_team_buttons.visible and Input.is_key_pressed(KEY_1):
 			_select_team("T")
-		elif Input.is_key_pressed(KEY_2):
+		elif bot_team_buttons.visible and Input.is_key_pressed(KEY_2):
 			_select_team("CT")
 		else:
 			var pads := Input.get_connected_joypads()
-			if not pads.is_empty():
+			if bot_team_buttons.visible and not pads.is_empty():
 				if Input.is_joy_button_pressed(pads[0], JOY_BUTTON_A):
 					_select_team("T")
 				elif Input.is_joy_button_pressed(pads[0], JOY_BUTTON_B):
 					_select_team("CT")
 		return
 	if game_over:
-		if Input.is_key_pressed(KEY_ENTER):
-			round_number += 1
-			_start_round()
 		_update_hud()
 		return
 	round_time = maxf(round_time - delta, 0.0)
@@ -600,17 +861,25 @@ func _handle_objective_input(delta: float) -> void:
 	if player_team == "T" and not bomb_planted and _flat_distance(player.global_position, SITE_A) < 3.4:
 		objective_progress += delta
 		if objective_progress >= 3.0:
-			bomb_planted = true
-			bomb_timer = 40.0
+			if game_mode == "network" and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				network_peer.send_text(JSON.stringify({"type": "objective", "action": "plant"}))
+				status_message = "ЗАПРОС НА УСТАНОВКУ БОМБЫ"
+			else:
+				bomb_planted = true
+				bomb_timer = 40.0
+				status_message = "БОМБА УСТАНОВЛЕНА • ЗАЩИЩАЙТЕ ТОЧКУ A"
 			objective_progress = 0.0
-			status_message = "БОМБА УСТАНОВЛЕНА • ЗАЩИЩАЙТЕ ТОЧКУ A"
 			message_timer = 4.0
 	elif player_team == "CT" and bomb_planted and _flat_distance(player.global_position, SITE_A) < 3.4:
 		objective_progress += delta
 		if objective_progress >= 5.0:
-			bomb_planted = false
-			_end_round(true)
-			status_message = "БОМБА ОБЕЗВРЕЖЕНА • ПОБЕДА СПЕЦНАЗА"
+			if game_mode == "network" and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				network_peer.send_text(JSON.stringify({"type": "objective", "action": "defuse"}))
+				status_message = "ЗАПРОС НА ОБЕЗВРЕЖИВАНИЕ"
+			else:
+				bomb_planted = false
+				_end_round(true)
+				status_message = "БОМБА ОБЕЗВРЕЖЕНА • ПОБЕДА СПЕЦНАЗА"
 	else:
 		objective_progress = maxf(objective_progress - delta * 2.0, 0.0)
 
@@ -643,6 +912,10 @@ func _shoot() -> void:
 		var target := _find_bot(hit.collider)
 		if not target.is_empty() and target.side != player_team:
 			_damage_bot(target, weapon_damage)
+		elif game_mode == "network":
+			var remote_id := _find_remote_player(hit.collider)
+			if not remote_id.is_empty() and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				network_peer.send_text(JSON.stringify({"type": "hit", "target": remote_id}))
 	_add_tracer(origin, end, Color("#f2d48a"))
 
 func _reload() -> void:
@@ -651,6 +924,14 @@ func _reload() -> void:
 		status_message = "ПЕРЕЗАРЯДКА"
 
 func _update_bots(delta: float) -> void:
+	if game_mode != "bots":
+		if reload_time > 0.0:
+			reload_time -= delta
+			if reload_time <= 0.0:
+				var network_loaded: int = mini(20 - ammo, reserve_ammo)
+				ammo += network_loaded
+				reserve_ammo -= network_loaded
+		return
 	_update_bot_team(allies, enemies, delta)
 	_update_bot_team(enemies, allies, delta)
 	if reload_time > 0.0:
@@ -744,6 +1025,12 @@ func _find_bot(collider: Object) -> Dictionary:
 			return bot
 	return {}
 
+func _find_remote_player(collider: Object) -> String:
+	for remote_id in remote_players:
+		if remote_players[remote_id].body == collider:
+			return str(remote_id)
+	return ""
+
 func _living_count(team: Array[Dictionary]) -> int:
 	var count := 0
 	for bot in team:
@@ -790,7 +1077,7 @@ func _end_round(won: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if menu_open:
-		if event is InputEventKey and event.pressed:
+		if bot_team_buttons.visible and event is InputEventKey and event.pressed:
 			if event.keycode == KEY_1:
 				_select_team("T")
 			elif event.keycode == KEY_2:
@@ -802,10 +1089,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode == KEY_ENTER and game_over:
+			if network_connected and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				network_peer.send_text(JSON.stringify({"type": "round_reset"}))
 			round_number += 1
 			_start_round()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not game_over:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _exit_tree() -> void:
+	if network_peer.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		network_peer.close()
 
 func _input(event: InputEvent) -> void:
 	if OS.get_name() != "Android" or menu_open or game_over:
@@ -831,9 +1124,20 @@ func _update_hud() -> void:
 	var clock := "%02d:%02d" % [int(round_time) / 60, int(round_time) % 60]
 	if bomb_planted:
 		clock = "BOMB %02d" % int(bomb_timer)
+	var own_count := _living_count(allies) + (1 if player_health > 0 else 0)
+	var enemy_count := _living_count(enemies)
+	if game_mode == "network":
+		own_count = 1 if player_health > 0 else 0
+		enemy_count = 0
+		for remote in remote_players.values():
+			if int(remote.body.get_meta("health", 100)) <= 0 or not remote.body.visible:
+				continue
+			if str(remote.body.get_meta("team", "")) == player_team:
+				own_count += 1
+			else:
+				enemy_count += 1
 	var team_count := "%s %d   VS   %s %d" % [
-		TEAM_NAMES[player_team], _living_count(allies) + (1 if player_health > 0 else 0),
-		TEAM_NAMES[enemy_team], _living_count(enemies)
+		TEAM_NAMES[player_team], own_count, TEAM_NAMES[enemy_team], enemy_count
 	]
 	hud_label.text = "%s     РАУНД %02d     %s\nHP %03d   БРОНЯ %03d     ПАТРОНЫ %02d / %02d     $%04d\n%s     УСТРОЙСТВО: %s" % [
 		TEAM_NAMES[player_team], round_number, clock, player_health, armor, ammo, reserve_ammo, money, team_count, device_name

@@ -1,12 +1,23 @@
 ; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
 config/name="Strikezone: Tactical"
 config/version="0.1.0"
 run/main_scene="res://Main.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [display]
@@ -17,6 +28,10 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 
+[network]
+
+server_url=""
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
@@ -26,5 +41,5 @@ environment/defaults/default_clear_color=Color(0.035, 0.045, 0.06, 1)
 
 [updates]
 
-github_repository="potapovichtimothy-dotcom/Cs2-analog"
+github_repository="potapovichtimothy-dotcom/cs2-like"
 ios_app_store_url=""
