@@ -171,11 +171,15 @@ var remote_players: Dictionary = {}
 var network_spawn_position := Vector3.ZERO
 var spectate_index := 0
 var crosshair: Label
+var low_quality := false
 
 const LOCAL_BODY_LAYER := 1 << 19
 
 func _ready() -> void:
 	get_window().title = "STRIKEZONE: TACTICAL"
+	low_quality = OS.get_name() == "Android"
+	if low_quality:
+		get_viewport().scaling_3d_scale = 0.75
 	_setup_input()
 	_setup_audio()
 	soldier_fabric_texture = _make_fabric_texture()
@@ -228,9 +232,10 @@ func _build_arena() -> void:
 	environment.fog_light_color = Color("#a9bfc9")
 	environment.fog_density = 0.006
 	environment.fog_sky_affect = 0.4
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.35
-	environment.glow_bloom = 0.08
+	environment.glow_enabled = not low_quality
+	if environment.glow_enabled:
+		environment.glow_intensity = 0.35
+		environment.glow_bloom = 0.08
 	environment_node.environment = environment
 	add_child(environment_node)
 
@@ -239,7 +244,7 @@ func _build_arena() -> void:
 	sun.light_energy = 1.35
 	sun.light_color = Color("#fff1d6")
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_max_distance = 45.0 if low_quality else 80.0
 	add_child(sun)
 
 	var fill := DirectionalLight3D.new()
@@ -288,12 +293,13 @@ func _build_arena() -> void:
 	for lamp_position in [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]:
 		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false)
 		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false)
-		var lamp := OmniLight3D.new()
-		lamp.position = lamp_position + Vector3(0, 5.0, 0)
-		lamp.light_color = Color("#ffd9a0")
-		lamp.light_energy = 1.6
-		lamp.omni_range = 12.0
-		add_child(lamp)
+		if not low_quality:
+			var lamp := OmniLight3D.new()
+			lamp.position = lamp_position + Vector3(0, 5.0, 0)
+			lamp.light_color = Color("#ffd9a0")
+			lamp.light_energy = 1.6
+			lamp.omni_range = 12.0
+			add_child(lamp)
 
 	var site := MeshInstance3D.new()
 	var site_mesh := CylinderMesh.new()
@@ -739,7 +745,7 @@ func _apply_remote_state(state: Dictionary) -> void:
 		clampf(float(state.get("z", 0.0)), -14.2, 14.2)
 	)
 	if not remote_players.has(remote_id):
-		var remote_body := _make_actor(target, TEAM_COLORS[side])
+		var remote_body := _make_actor(target, TEAM_COLORS[side], "rifle", not low_quality)
 		remote_body.set_meta("team", side)
 		remote_players[remote_id] = {"body": remote_body, "target": target, "yaw": 0.0, "name": str(state.get("name", "Игрок")), "seen": true}
 	var remote: Dictionary = remote_players[remote_id]
@@ -1438,7 +1444,7 @@ func _start_round() -> void:
 	var spawn := Vector3(spawn_x, 0.0, 0.0)
 	if game_mode == "network":
 		spawn = network_spawn_position
-	player = _make_actor(spawn, TEAM_COLORS[player_team])
+	player = _make_actor(spawn, TEAM_COLORS[player_team], current_weapon, not low_quality)
 	for child in player.get_children():
 		if child is MeshInstance3D:
 			child.layers = LOCAL_BODY_LAYER
@@ -1461,7 +1467,7 @@ func _start_round() -> void:
 	message_timer = 4.0
 	_update_cursor_mode()
 
-func _make_actor(position: Vector3, color: Color, weapon_id := "rifle") -> CharacterBody3D:
+func _make_actor(position: Vector3, color: Color, weapon_id := "rifle", detail := true) -> CharacterBody3D:
 	var actor := CharacterBody3D.new()
 	actor.position = position
 	actor.collision_layer = 2
@@ -1484,26 +1490,28 @@ func _make_actor(position: Vector3, color: Color, weapon_id := "rifle") -> Chara
 
 	_add_actor_part(actor, CapsuleMesh.new(), Vector3(0, 1.17, 0), fabric, Vector3(0.32, 0.4, 0.28))
 	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.2, -0.035), armor_material, Vector3(0.64, 0.62, 0.38))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.22, -0.24), gear_material, Vector3(0.4, 0.29, 0.055))
 	_add_actor_part(actor, SphereMesh.new(), Vector3(0, 1.67, -0.015), skin_material, Vector3(0.16, 0.18, 0.15))
 	_add_actor_part(actor, SphereMesh.new(), Vector3(0, 1.81, -0.015), dark_material, Vector3(0.2, 0.12, 0.185))
 	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.76, -0.19), armor_material, Vector3(0.42, 0.065, 0.12))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.56, 0.23), dark_material, Vector3(0.43, 0.46, 0.22))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 0.79, 0.0), dark_material, Vector3(0.53, 0.1, 0.42))
 	_add_actor_part(actor, SphereMesh.new(), Vector3(0, 1.88, -0.01), armor_material, Vector3(0.21, 0.11, 0.2))
 	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.81, -0.2), dark_material, Vector3(0.3, 0.05, 0.03))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.45, 0.25), gear_material, Vector3(0.34, 0.4, 0.16))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(0.25, 1.45, 0.25), gear_material, Vector3(0.08, 0.34, 0.16))
-	_add_actor_part(actor, BoxMesh.new(), Vector3(-0.25, 1.45, 0.25), gear_material, Vector3(0.08, 0.34, 0.16))
+	if detail:
+		_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.22, -0.24), gear_material, Vector3(0.4, 0.29, 0.055))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.56, 0.23), dark_material, Vector3(0.43, 0.46, 0.22))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(0, 0.79, 0.0), dark_material, Vector3(0.53, 0.1, 0.42))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.45, 0.25), gear_material, Vector3(0.34, 0.4, 0.16))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(0.25, 1.45, 0.25), gear_material, Vector3(0.08, 0.34, 0.16))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(-0.25, 1.45, 0.25), gear_material, Vector3(0.08, 0.34, 0.16))
 
 	for side in [-1.0, 1.0]:
 		_add_actor_part(actor, CapsuleMesh.new(), Vector3(side * 0.43, 1.18, -0.015), fabric, Vector3(0.14, 0.35, 0.14), Vector3(0, 0, side * -0.18))
 		_add_actor_part(actor, SphereMesh.new(), Vector3(side * 0.45, 1.42, -0.015), armor_material, Vector3(0.17, 0.1, 0.16))
 		_add_actor_part(actor, CapsuleMesh.new(), Vector3(side * 0.19, 0.43, 0.015), fabric, Vector3(0.16, 0.34, 0.18))
 		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.19, 0.12, -0.07), dark_material, Vector3(0.34, 0.16, 0.48))
-		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.19, -0.27), gear_material, Vector3(0.18, 0.2, 0.13))
-		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.0, -0.27), gear_material, Vector3(0.18, 0.16, 0.13))
-		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 0.79, -0.04), dark_material, Vector3(0.12, 0.11, 0.14))
+		if detail:
+			_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.19, -0.27), gear_material, Vector3(0.18, 0.2, 0.13))
+			_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.0, -0.27), gear_material, Vector3(0.18, 0.16, 0.13))
+			_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 0.79, -0.04), dark_material, Vector3(0.12, 0.11, 0.14))
 
 	_add_actor_weapon(actor, weapon_id, dark_material, metal_material, gear_material)
 	add_child(actor)
@@ -1556,6 +1564,7 @@ func _add_actor_part(actor: Node3D, mesh: Mesh, position: Vector3, material: Mat
 	part.scale = scale
 	part.rotation = rotation
 	part.material_override = material
+	part.visibility_range_end = 70.0
 	actor.add_child(part)
 
 func _rebuild_viewmodel() -> void:
@@ -1597,12 +1606,13 @@ func _rebuild_viewmodel() -> void:
 	muzzle_flash.position = Vector3(0, 0.02, -length - 0.06)
 	muzzle_flash.visible = false
 	viewmodel.add_child(muzzle_flash)
-	muzzle_light = OmniLight3D.new()
-	muzzle_light.position = Vector3(0, 0.05, -length - 0.1)
-	muzzle_light.light_color = Color("#ffc46b")
-	muzzle_light.light_energy = 0.0
-	muzzle_light.omni_range = 4.0
-	viewmodel.add_child(muzzle_light)
+	if not low_quality:
+		muzzle_light = OmniLight3D.new()
+		muzzle_light.position = Vector3(0, 0.05, -length - 0.1)
+		muzzle_light.light_color = Color("#ffc46b")
+		muzzle_light.light_energy = 0.0
+		muzzle_light.omni_range = 4.0
+		viewmodel.add_child(muzzle_light)
 
 func _show_muzzle_flash() -> void:
 	if is_instance_valid(muzzle_flash):
@@ -1625,7 +1635,7 @@ func _make_bot(side: String, position: Vector3) -> Dictionary:
 		weapon_id = "rifle"
 	else:
 		weapon_id = "sniper"
-	var body := _make_actor(position, TEAM_COLORS[side], weapon_id)
+	var body := _make_actor(position, TEAM_COLORS[side], weapon_id, not low_quality)
 	body.set_meta("team", side)
 	var jitter := Vector3(randf_range(-2.2, 2.2), 0.0, randf_range(-2.2, 2.2))
 	return {

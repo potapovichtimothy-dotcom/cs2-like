@@ -1,11 +1,11 @@
 9cad1ddce9e5a63143ba340c9520626b
-::res://::1796236479
-export_presets.cfg::TextFile::-1::1796236479::0::1::::<><><>0<>0<><>::
+::res://::1796239818
+export_presets.cfg::TextFile::-1::1796239818::0::1::::<><><>0<>0<><>::
 icon.svg::CompressedTexture2D::2814462353495090977::1796139229::1796139255::1::::<><><>0<>0<>2814cb4bf43cdbabb7f159e9de193a17<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
 Main.tscn::PackedScene::-1::1796139880::0::1::::<><><>0<>0<><>::res://scripts/main.gd
 README.md::TextFile::-1::1796236612::0::1::::<><><>0<>0<><>::
 render.yaml::TextFile::-1::1796148606::0::1::::<><><>0<>0<><>::
-::res://dist/::1796236964
+::res://dist/::1796239823
 ::res://dist/Strikezone.AppDir/::1796141297
 Strikezone.svg::CompressedTexture2D::2498128682437778642::1796141008::1796141297::1::::<><><>0<>0<>14d732802569d297020c4ffab7cb624a<>res://.godot/imported/Strikezone.svg-d3d945eb94d6b3a10f0d806f58a3c057.ctex::
 ::res://dist/Strikezone.AppDir/usr/::1796141008
@@ -17,7 +17,7 @@ Strikezone.svg::CompressedTexture2D::2498128682437778642::1796141008::1796141297
 ::res://dist/Strikezone.AppDir/usr/share/icons/hicolor/scalable/apps/::1796141297
 Strikezone.svg::CompressedTexture2D::146605967440203636::1796141008::1796141297::1::::<><><>0<>0<>291ee19bd979501e48478d7749573218<>res://.godot/imported/Strikezone.svg-6fdafe4f81968470372a60131e74cd57.ctex::
 ::res://scripts/::1796236406
-main.gd::GDScript::1343767525702494214::1796236775::0::1::::<>Node3D<><>0<>0<><>::
+main.gd::GDScript::1343767525702494214::1796239781::0::1::::<>Node3D<><>0<>0<><>::
 ::res://server/::1796148636
 requirements.txt::TextFile::-1::1796148534::0::1::::<><><>0<>0<><>::
 ::res://server/__pycache__/::1796149873
