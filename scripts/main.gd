@@ -65,6 +65,7 @@ const WEAPONS := {
 }
 const SHOP_WEAPONS := ["smg", "shotgun", "rifle", "sniper"]
 const MATCH_TARGET := 13
+const QUALITY_LEVELS := {"auto": "АВТО", "low": "НИЗКОЕ", "medium": "СРЕДНЕЕ", "high": "ВЫСОКОЕ"}
 const GRENADE_TYPES := {
 	"he": {"name": "ОСКОЛОЧНАЯ", "price": 300, "color": Color("#b3452f")},
 	"flash": {"name": "ФЛЕШКА", "price": 300, "color": Color("#e8e4d8")},
@@ -213,6 +214,8 @@ var network_spawn_position := Vector3.ZERO
 var spectate_index := 0
 var crosshair: Label
 var low_quality := false
+var quality := "auto"
+var quality_buttons := {}
 var sparks: Array[Dictionary] = []
 var arena_root: Node3D
 var current_map := "dust"
@@ -247,9 +250,7 @@ const LOCAL_BODY_LAYER := 1 << 19
 
 func _ready() -> void:
 	get_window().title = "STRIKEZONE: TACTICAL"
-	low_quality = OS.get_name() == "Android"
-	if low_quality:
-		get_viewport().scaling_3d_scale = 0.75
+	_update_quality_flags()
 	_setup_input()
 	_setup_audio()
 	soldier_fabric_texture = _make_fabric_texture()
@@ -299,6 +300,7 @@ func _jitter_prop(position: Vector3) -> Vector3:
 
 func _build_arena() -> void:
 	var theme: Dictionary = MAPS.get(current_map, MAPS["dust"])
+	var tier := _quality_tier()
 	map_rng.seed = hash(current_map)
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -320,7 +322,7 @@ func _build_arena() -> void:
 	environment.fog_light_color = theme.fog
 	environment.fog_density = theme.fog_density
 	environment.fog_sky_affect = theme.fog_sky
-	environment.glow_enabled = not low_quality
+	environment.glow_enabled = tier != "low"
 	if environment.glow_enabled:
 		environment.glow_intensity = 0.35
 		environment.glow_bloom = 0.08
@@ -332,7 +334,7 @@ func _build_arena() -> void:
 	sun.light_energy = theme.sun_energy
 	sun.light_color = theme.sun_color
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 45.0 if low_quality else 100.0
+	sun.directional_shadow_max_distance = {"low": 45.0, "medium": 70.0, "high": 100.0}[tier]
 	arena_root.add_child(sun)
 
 	var fill := DirectionalLight3D.new()
@@ -350,7 +352,7 @@ func _build_arena() -> void:
 	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false)
 	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
 	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
-	if not low_quality:
+	if tier != "low":
 		for hill_index in range(12):
 			var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
 			var hill_radius := 33.0 + float(hill_index % 3) * 2.5
@@ -407,7 +409,7 @@ func _build_arena() -> void:
 	for lamp_position in lamp_positions:
 		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false)
 		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false)
-		if not low_quality:
+		if tier != "low":
 			var lamp := OmniLight3D.new()
 			lamp.position = lamp_position + Vector3(0, 5.0, 0)
 			lamp.light_color = theme.lamp
@@ -551,6 +553,24 @@ func _create_menu() -> void:
 	network_mode_button.custom_minimum_size = Vector2(0, 54)
 	network_mode_button.pressed.connect(_show_network_form)
 	mode_buttons.add_child(network_mode_button)
+	var graphics_label := Label.new()
+	graphics_label.text = "ГРАФИКА"
+	graphics_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_label.add_theme_color_override("font_color", Color("#a9bac5"))
+	mode_buttons.add_child(graphics_label)
+	var graphics_row := HBoxContainer.new()
+	graphics_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	graphics_row.add_theme_constant_override("separation", 10)
+	mode_buttons.add_child(graphics_row)
+	for quality_kind in QUALITY_LEVELS:
+		var quality_button := Button.new()
+		quality_button.text = QUALITY_LEVELS[quality_kind]
+		quality_button.custom_minimum_size = Vector2(0, 46)
+		quality_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quality_button.pressed.connect(_set_quality.bind(quality_kind))
+		graphics_row.add_child(quality_button)
+		quality_buttons[quality_kind] = quality_button
+	_refresh_quality_buttons()
 	bot_team_buttons = VBoxContainer.new()
 	bot_team_buttons.add_theme_constant_override("separation", 10)
 	menu_column.add_child(bot_team_buttons)
@@ -736,6 +756,35 @@ func _set_mission(kind: String) -> void:
 	mission_type = kind
 	_refresh_mission_buttons()
 	_play_sfx("ui")
+
+func _quality_tier() -> String:
+	if low_quality:
+		return "low"
+	return "medium" if quality == "medium" else "high"
+
+func _update_quality_flags() -> void:
+	low_quality = quality == "low" or (quality == "auto" and _is_touch_platform())
+	var scale := 1.0
+	if low_quality:
+		scale = 0.75
+	elif quality == "medium":
+		scale = 0.85
+	get_viewport().scaling_3d_scale = scale
+
+func _set_quality(kind: String) -> void:
+	if not QUALITY_LEVELS.has(kind):
+		return
+	quality = kind
+	_update_quality_flags()
+	_refresh_quality_buttons()
+	if is_instance_valid(arena_root):
+		_rebuild_arena()
+	_play_sfx("ui")
+
+func _refresh_quality_buttons() -> void:
+	for kind in quality_buttons:
+		var button: Button = quality_buttons[kind]
+		button.disabled = kind == quality
 
 func _set_map(map_id: String) -> void:
 	if not MAPS.has(map_id):
