@@ -1,5 +1,51 @@
 extends Node3D
 
+class MobileTouchOverlay extends Control:
+	var move_active := false
+	var move_origin := Vector2.ZERO
+	var move_offset := Vector2.ZERO
+	var look_active := false
+	var look_origin := Vector2.ZERO
+	var look_offset := Vector2.ZERO
+
+	func _draw() -> void:
+		var radius := minf(size.x, size.y) * 0.11
+		if move_active:
+			_draw_stick(move_origin, move_offset, radius, Color("#55b9ae"))
+		if look_active:
+			_draw_stick(look_origin, look_offset, radius, Color("#f0c75e"))
+
+	func _draw_stick(center: Vector2, offset: Vector2, radius: float, accent: Color) -> void:
+		draw_circle(center, radius, Color(0.035, 0.065, 0.085, 0.42))
+		draw_arc(center, radius, 0.0, TAU, 48, Color(0.8, 0.86, 0.88, 0.58), 2.0)
+		draw_circle(center + offset.limit_length(radius) * 0.68, radius * 0.31, Color(accent, 0.82))
+		draw_arc(center + offset.limit_length(radius) * 0.68, radius * 0.31, 0.0, TAU, 40, Color(0.95, 0.97, 0.97, 0.9), 2.0)
+
+	func show_move(origin: Vector2, offset: Vector2) -> void:
+		move_active = true
+		move_origin = origin
+		move_offset = offset
+		queue_redraw()
+
+	func hide_move() -> void:
+		move_active = false
+		queue_redraw()
+
+	func show_look(origin: Vector2, offset: Vector2) -> void:
+		look_active = true
+		look_origin = origin
+		look_offset = offset
+		queue_redraw()
+
+	func hide_look() -> void:
+		look_active = false
+		queue_redraw()
+
+	func clear_sticks() -> void:
+		move_active = false
+		look_active = false
+		queue_redraw()
+
 const ROUND_TIME := 100.0
 const PLAYER_SPEED := 6.5
 const TEAM_COLORS := {"T": Color("#d98243"), "CT": Color("#4aa3ff")}
@@ -53,6 +99,30 @@ var hud_layer: CanvasLayer
 var hud_label: Label
 var center_label: Label
 var controls_label: Label
+var mobile_controls: Control
+var touch_overlay: MobileTouchOverlay
+var shop_layer: Control
+var shop_status: Label
+var result_layer: Control
+var result_title: Label
+var result_subtitle: Label
+var result_stats: Label
+var mobile_move := Vector2.ZERO
+var mobile_move_touch := -1
+var mobile_move_origin := Vector2.ZERO
+var mobile_shop_touch := -1
+var mobile_fire_touch := -1
+var mobile_fire_button: Button
+var mobile_look_touch := -1
+var mobile_look_origin := Vector2.ZERO
+var mobile_look_position := Vector2.ZERO
+var mobile_look_distance := 0.0
+var mobile_look_time := 0.0
+var mobile_objective_hold := false
+var sfx_players: Array[AudioStreamPlayer] = []
+var sfx_streams: Dictionary = {}
+var sfx_player_index := 0
+var soldier_fabric_texture: Texture2D
 var update_request: HTTPRequest
 var update_label: Label
 var update_button: Button
@@ -62,15 +132,6 @@ var latest_release_url := ""
 var latest_android_url := ""
 var latest_version := ""
 var ios_store_url := ""
-var mobile_actions := {
-	"forward": false,
-	"back": false,
-	"left": false,
-	"right": false,
-	"fire": false,
-	"objective": false
-}
-var mobile_look_touch := -1
 var game_mode := "bots"
 var network_peer := WebSocketPeer.new()
 var network_connected := false
@@ -81,12 +142,19 @@ var network_room := ""
 var network_send_timer := 0.0
 var remote_players: Dictionary = {}
 var network_spawn_position := Vector3.ZERO
+var spectate_index := 0
+var crosshair: Label
+
+const LOCAL_BODY_LAYER := 1 << 19
 
 func _ready() -> void:
 	get_window().title = "STRIKEZONE: TACTICAL"
 	_setup_input()
+	_setup_audio()
+	soldier_fabric_texture = _make_fabric_texture()
 	_build_arena()
 	_create_menu()
+	get_viewport().size_changed.connect(_layout_menu)
 	_create_hud()
 	update_request = HTTPRequest.new()
 	update_request.timeout = 10.0
@@ -191,34 +259,50 @@ func _create_menu() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(300, 75)
-	menu_panel.custom_minimum_size = Vector2(680, 570)
+	menu_panel.custom_minimum_size = Vector2.ZERO
 	menu_layer.add_child(menu_panel)
+	_apply_menu_theme()
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#111c26")
+	panel_style.border_color = Color("#344b58")
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(20)
+	panel_style.set_content_margin_all(24)
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	panel_style.shadow_size = 18
+	menu_panel.add_theme_stylebox_override("panel", panel_style)
+	var menu_scroll := ScrollContainer.new()
+	menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu_panel.add_child(menu_scroll)
 	menu_column = VBoxContainer.new()
 	menu_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu_column.add_theme_constant_override("separation", 14)
-	menu_panel.add_child(menu_column)
+	menu_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_column.add_theme_constant_override("separation", 12)
+	menu_scroll.add_child(menu_column)
 	menu_title = Label.new()
-	menu_title.text = "STRIKEZONE"
+	menu_title.text = "STRIKEZONE  /  TACTICAL"
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_title.add_theme_font_size_override("font_size", 38)
+	menu_title.add_theme_font_size_override("font_size", 32)
 	menu_title.add_theme_color_override("font_color", Color("#f0c75e"))
 	menu_column.add_child(menu_title)
 	menu_subtitle = Label.new()
 	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_subtitle.add_theme_font_size_override("font_size", 16)
+	menu_subtitle.add_theme_font_size_override("font_size", 14)
+	menu_subtitle.add_theme_color_override("font_color", Color("#a9bac5"))
 	menu_column.add_child(menu_subtitle)
 	mode_buttons = VBoxContainer.new()
-	mode_buttons.add_theme_constant_override("separation", 12)
+	mode_buttons.add_theme_constant_override("separation", 10)
 	menu_column.add_child(mode_buttons)
 	var bot_mode_button := Button.new()
 	bot_mode_button.text = "ИГРАТЬ С БОТАМИ"
-	bot_mode_button.custom_minimum_size = Vector2(0, 58)
+	bot_mode_button.custom_minimum_size = Vector2(0, 54)
 	bot_mode_button.pressed.connect(_show_bot_team_selection)
 	mode_buttons.add_child(bot_mode_button)
 	var network_mode_button := Button.new()
 	network_mode_button.text = "СЕТЕВАЯ ИГРА"
-	network_mode_button.custom_minimum_size = Vector2(0, 58)
+	network_mode_button.custom_minimum_size = Vector2(0, 54)
 	network_mode_button.pressed.connect(_show_network_form)
 	mode_buttons.add_child(network_mode_button)
 	bot_team_buttons = VBoxContainer.new()
@@ -226,16 +310,17 @@ func _create_menu() -> void:
 	menu_column.add_child(bot_team_buttons)
 	var t_button := Button.new()
 	t_button.text = "ТЕРРОРИСТЫ"
-	t_button.custom_minimum_size = Vector2(0, 58)
+	t_button.custom_minimum_size = Vector2(0, 54)
 	t_button.pressed.connect(_select_team.bind("T"))
 	bot_team_buttons.add_child(t_button)
 	var ct_button := Button.new()
 	ct_button.text = "СПЕЦНАЗ"
-	ct_button.custom_minimum_size = Vector2(0, 58)
+	ct_button.custom_minimum_size = Vector2(0, 54)
 	ct_button.pressed.connect(_select_team.bind("CT"))
 	bot_team_buttons.add_child(ct_button)
 	var bot_back := Button.new()
 	bot_back.text = "НАЗАД К ВЫБОРУ РЕЖИМА"
+	bot_back.custom_minimum_size = Vector2(0, 48)
 	bot_back.pressed.connect(_show_mode_selection)
 	bot_team_buttons.add_child(bot_back)
 	network_form = VBoxContainer.new()
@@ -244,24 +329,29 @@ func _create_menu() -> void:
 	network_url_input = LineEdit.new()
 	network_url_input.placeholder_text = "wss://адрес-сервера"
 	network_url_input.text = str(ProjectSettings.get_setting("network/server_url", ""))
+	network_url_input.custom_minimum_size.y = 48
 	network_form.add_child(network_url_input)
 	room_input = LineEdit.new()
 	room_input.placeholder_text = "Код комнаты, например arena-1"
 	room_input.text = "arena-1"
+	room_input.custom_minimum_size.y = 48
 	network_form.add_child(room_input)
 	player_name_input = LineEdit.new()
 	player_name_input.placeholder_text = "Имя игрока"
 	player_name_input.text = "Игрок"
+	player_name_input.custom_minimum_size.y = 48
 	network_form.add_child(player_name_input)
 	var network_team_row := HBoxContainer.new()
 	network_form.add_child(network_team_row)
 	var network_t_button := Button.new()
 	network_t_button.text = "ТЕРРОРИСТЫ"
+	network_t_button.custom_minimum_size.y = 48
 	network_t_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	network_t_button.pressed.connect(_connect_network.bind("T"))
 	network_team_row.add_child(network_t_button)
 	var network_ct_button := Button.new()
 	network_ct_button.text = "СПЕЦНАЗ"
+	network_ct_button.custom_minimum_size.y = 48
 	network_ct_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	network_ct_button.pressed.connect(_connect_network.bind("CT"))
 	network_team_row.add_child(network_ct_button)
@@ -272,6 +362,7 @@ func _create_menu() -> void:
 	network_form.add_child(network_status)
 	var network_back := Button.new()
 	network_back.text = "НАЗАД К ВЫБОРУ РЕЖИМА"
+	network_back.custom_minimum_size.y = 48
 	network_back.pressed.connect(_show_mode_selection)
 	network_form.add_child(network_back)
 	var hint := Label.new()
@@ -289,7 +380,53 @@ func _create_menu() -> void:
 	update_button.custom_minimum_size = Vector2(0, 48)
 	update_button.pressed.connect(_on_update_button_pressed)
 	menu_column.add_child(update_button)
+	_connect_button_sounds(menu_layer)
+	_layout_menu()
 	_show_mode_selection()
+
+func _apply_menu_theme() -> void:
+	var theme := Theme.new()
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#1b2b36")
+	normal.border_color = Color("#354c59")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(12)
+	normal.set_content_margin_all(12)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#243946")
+	hover.border_color = Color("#5d8791")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#28535a")
+	pressed.border_color = Color("#64b3ad")
+	theme.set_stylebox("normal", "Button", normal)
+	theme.set_stylebox("hover", "Button", hover)
+	theme.set_stylebox("pressed", "Button", pressed)
+	theme.set_stylebox("focus", "Button", hover)
+	theme.set_color("font_color", "Button", Color("#edf2f2"))
+	theme.set_color("font_hover_color", "Button", Color("#ffffff"))
+	var field_style := StyleBoxFlat.new()
+	field_style.bg_color = Color("#0c151d")
+	field_style.border_color = Color("#344b58")
+	field_style.set_border_width_all(1)
+	field_style.set_corner_radius_all(9)
+	field_style.set_content_margin_all(12)
+	theme.set_stylebox("normal", "LineEdit", field_style)
+	theme.set_stylebox("focus", "LineEdit", hover)
+	theme.set_color("font_color", "LineEdit", Color("#edf2f2"))
+	theme.set_color("font_placeholder_color", "LineEdit", Color("#8c9da7"))
+	menu_panel.theme = theme
+
+func _layout_menu(viewport_size: Vector2 = Vector2.ZERO) -> void:
+	if not is_instance_valid(menu_panel):
+		return
+	if viewport_size == Vector2.ZERO:
+		viewport_size = get_viewport().get_visible_rect().size
+	var panel_size := Vector2(
+		minf(620.0, maxf(0.0, viewport_size.x - 32.0)),
+		minf(650.0, maxf(0.0, viewport_size.y - 24.0))
+	)
+	menu_panel.position = (viewport_size - panel_size) * 0.5
+	menu_panel.size = panel_size
 
 func _show_mode_selection() -> void:
 	menu_subtitle.text = "ТАКТИЧЕСКИЙ ШУТЕР • ВЫБЕРИТЕ РЕЖИМ"
@@ -387,16 +524,21 @@ func _handle_network_message(message: Dictionary) -> void:
 					_apply_remote_state(remote)
 			menu_open = false
 			menu_layer.visible = false
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if OS.get_name() == "Android" else Input.MOUSE_MODE_CAPTURED
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _is_touch_platform() else Input.MOUSE_MODE_CAPTURED
 			_start_round()
 		"state":
+			var previously_planted := bomb_planted
 			bomb_planted = bool(message.get("bomb_planted", bomb_planted))
 			bomb_timer = float(message.get("bomb_timer", bomb_timer))
+			if bomb_planted and not previously_planted:
+				_play_sfx("bomb_arm")
 			var round_result := str(message.get("round_result", ""))
 			if round_result == "defused" and not game_over:
+				_play_sfx("bomb_defuse")
 				_end_round(player_team == "CT")
 				status_message = "БОМБА ОБЕЗВРЕЖЕНА • ПОБЕДА СПЕЦНАЗА" if player_team == "CT" else "БОМБА ОБЕЗВРЕЖЕНА"
 			elif round_result == "exploded" and not game_over:
+				_play_sfx("explosion")
 				_end_round(player_team == "T")
 				status_message = "БОМБА ВЗОРВАЛАСЬ • ПОБЕДА ТЕРРОРИСТОВ" if player_team == "T" else "БОМБА ВЗОРВАЛАСЬ"
 			for remote_id in remote_players.keys():
@@ -404,7 +546,11 @@ func _handle_network_message(message: Dictionary) -> void:
 			for remote in message.get("players", []):
 				if typeof(remote) == TYPE_DICTIONARY:
 					if str(remote.get("id", "")) == network_player_id:
-						player_health = int(remote.get("health", player_health))
+						var reported_health := int(remote.get("health", player_health))
+						var was_alive := player_health > 0
+						player_health = reported_health
+						if was_alive and player_health <= 0:
+							_begin_spectate()
 					else:
 						_apply_remote_state(remote)
 			for remote_id in remote_players.keys():
@@ -631,40 +777,317 @@ func _create_hud() -> void:
 	controls_label.add_theme_color_override("font_color", Color("#e0e5e8"))
 	controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   R — перезарядка   B — магазин   E — цель"
 	root.add_child(controls_label)
+	crosshair = Label.new()
+	crosshair.text = "+"
+	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	crosshair.offset_left = -18
+	crosshair.offset_top = -22
+	crosshair.offset_right = 18
+	crosshair.offset_bottom = 14
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crosshair.add_theme_font_size_override("font_size", 28)
+	crosshair.add_theme_color_override("font_color", Color(0.96, 0.97, 0.95, 0.9))
+	crosshair.visible = false
+	root.add_child(crosshair)
 	_create_mobile_controls(root)
+	_create_shop_screen(root)
+	_create_result_screen(root)
+
+func _create_shop_screen(root: Control) -> void:
+	shop_layer = Control.new()
+	shop_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shop_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	shop_layer.visible = false
+	shop_layer.theme = menu_panel.theme
+	root.add_child(shop_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.025, 0.04, 0.055, 0.97)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shop_layer.add_child(backdrop)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 48
+	content.offset_right = -48
+	content.offset_top = 30
+	content.offset_bottom = -30
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 12)
+	shop_layer.add_child(content)
+	var heading := Label.new()
+	heading.text = "ТАКТИЧЕСКОЕ СНАРЯЖЕНИЕ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 32)
+	heading.add_theme_color_override("font_color", Color("#f0c75e"))
+	content.add_child(heading)
+	var hint := Label.new()
+	hint.text = "Выберите комплект для следующего боя  •  B / Esc — закрыть"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color("#a9bac5"))
+	content.add_child(hint)
+	var item_row := HBoxContainer.new()
+	item_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	item_row.add_theme_constant_override("separation", 16)
+	content.add_child(item_row)
+	var pistol_button := Button.new()
+	pistol_button.text = "УСИЛЕННЫЙ ПИСТОЛЕТ\n\nУрон: 45  •  Цена: $500\nКлавиша 1"
+	pistol_button.custom_minimum_size = Vector2(280, 170)
+	pistol_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pistol_button.pressed.connect(_buy_item.bind("pistol"))
+	_connect_button_sound(pistol_button)
+	item_row.add_child(pistol_button)
+	var armor_button := Button.new()
+	armor_button.text = "БРОНЕЖИЛЕТ\n\nБроня: +50  •  Цена: $650\nКлавиша 2"
+	armor_button.custom_minimum_size = Vector2(280, 170)
+	armor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	armor_button.pressed.connect(_buy_item.bind("armor"))
+	_connect_button_sound(armor_button)
+	item_row.add_child(armor_button)
+	shop_status = Label.new()
+	shop_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_status.add_theme_font_size_override("font_size", 18)
+	shop_status.add_theme_color_override("font_color", Color("#dce6e8"))
+	content.add_child(shop_status)
+	var close_button := Button.new()
+	close_button.text = "ВЕРНУТЬСЯ В БОЙ"
+	close_button.custom_minimum_size = Vector2(0, 52)
+	close_button.pressed.connect(_close_shop)
+	_connect_button_sound(close_button)
+	content.add_child(close_button)
+
+func _create_result_screen(root: Control) -> void:
+	result_layer = Control.new()
+	result_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	result_layer.visible = false
+	result_layer.theme = menu_panel.theme
+	root.add_child(result_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.025, 0.04, 0.055, 0.98)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_layer.add_child(backdrop)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 48
+	content.offset_right = -48
+	content.offset_top = 28
+	content.offset_bottom = -28
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 16)
+	result_layer.add_child(content)
+	result_title = Label.new()
+	result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_title.add_theme_font_size_override("font_size", 48)
+	result_title.add_theme_color_override("font_color", Color("#f0c75e"))
+	content.add_child(result_title)
+	result_subtitle = Label.new()
+	result_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_subtitle.add_theme_font_size_override("font_size", 22)
+	result_subtitle.add_theme_color_override("font_color", Color("#dce6e8"))
+	content.add_child(result_subtitle)
+	result_stats = Label.new()
+	result_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_stats.add_theme_font_size_override("font_size", 18)
+	result_stats.add_theme_color_override("font_color", Color("#a9bac5"))
+	content.add_child(result_stats)
+	var next_button := Button.new()
+	next_button.text = "СЛЕДУЮЩИЙ РАУНД  •  ENTER"
+	next_button.custom_minimum_size = Vector2(0, 58)
+	next_button.pressed.connect(_next_round)
+	_connect_button_sound(next_button)
+	content.add_child(next_button)
+	var menu_button := Button.new()
+	menu_button.text = "В ГЛАВНОЕ МЕНЮ"
+	menu_button.custom_minimum_size = Vector2(0, 52)
+	menu_button.pressed.connect(_return_to_menu)
+	_connect_button_sound(menu_button)
+	content.add_child(menu_button)
+
+func _connect_button_sound(button: Button) -> void:
+	button.pressed.connect(_play_sfx.bind("ui"))
+
+func _connect_button_sounds(node: Node) -> void:
+	for child in node.get_children():
+		if child is Button:
+			_connect_button_sound(child)
+		_connect_button_sounds(child)
+
+func _setup_audio() -> void:
+	for kind in ["shoot", "reload", "hit", "bomb_arm", "bomb_defuse", "explosion", "ui", "win"]:
+		sfx_streams[kind] = _make_sfx_stream(kind)
+	for _index in range(8):
+		var player_node := AudioStreamPlayer.new()
+		player_node.volume_db = -4.0
+		add_child(player_node)
+		sfx_players.append(player_node)
+
+func _make_sfx_stream(kind: String) -> AudioStreamWAV:
+	var sample_rate := 22050
+	var duration := 0.12
+	match kind:
+		"shoot": duration = 0.24
+		"reload": duration = 0.52
+		"hit": duration = 0.16
+		"bomb_arm", "bomb_defuse": duration = 0.48
+		"explosion": duration = 0.85
+		"win": duration = 0.7
+	var sample_count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(kind)
+	for index in range(sample_count):
+		var time := float(index) / sample_rate
+		var sample := 0.0
+		match kind:
+			"shoot":
+				var envelope := exp(-time * 20.0)
+				sample = (random.randf_range(-1.0, 1.0) * 0.65 + sin(TAU * (95.0 + 90.0 * exp(-time * 30.0)) * time) * 0.35) * envelope
+			"reload":
+				var click := 1.0 if (time > 0.12 and time < 0.17) or (time > 0.34 and time < 0.39) else 0.0
+				sample = random.randf_range(-1.0, 1.0) * click * exp(-time * 8.0) + sin(TAU * 190.0 * time) * exp(-time * 6.0) * 0.18
+			"hit":
+				sample = random.randf_range(-1.0, 1.0) * exp(-time * 28.0)
+			"bomb_arm":
+				sample = sin(TAU * 620.0 * time) * (0.22 + 0.78 * float(int(time * 10.0) % 2)) * exp(-time * 0.35)
+			"bomb_defuse":
+				sample = sin(TAU * (420.0 + time * 400.0) * time) * exp(-time * 2.8)
+			"explosion":
+				sample = (random.randf_range(-1.0, 1.0) * 0.78 + sin(TAU * 48.0 * time) * 0.22) * exp(-time * 4.5)
+			"win":
+				sample = (sin(TAU * 523.25 * time) + sin(TAU * 659.25 * time) * 0.7 + sin(TAU * 783.99 * time) * 0.45) * exp(-time * 3.2) * 0.25
+			_:
+				sample = sin(TAU * 740.0 * time) * exp(-time * 17.0)
+		var pcm := int(clampf(sample, -1.0, 1.0) * 24000.0) & 0xFFFF
+		data[index * 2] = pcm & 0xFF
+		data[index * 2 + 1] = (pcm >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _play_sfx(kind: String) -> void:
+	if DisplayServer.get_name() == "headless" or not sfx_streams.has(kind) or sfx_players.is_empty():
+		return
+	var player_node := sfx_players[sfx_player_index]
+	sfx_player_index = (sfx_player_index + 1) % sfx_players.size()
+	player_node.stream = sfx_streams[kind]
+	player_node.play()
+
+func _toggle_shop() -> void:
+	if player_health <= 0 and not buy_open:
+		return
+	buy_open = not buy_open
+	shop_layer.visible = buy_open
+	if buy_open:
+		shop_status.text = "Баланс: $%d  •  B / Esc закрыть" % money
+		_reset_mobile_touches()
+		_play_sfx("ui")
+
+func _close_shop() -> void:
+	buy_open = false
+	shop_layer.visible = false
+
+func _buy_item(item: String) -> void:
+	match item:
+		"pistol":
+			if weapon_damage >= 45:
+				shop_status.text = "Улучшенный пистолет уже куплен."
+				return
+			if money < 500:
+				shop_status.text = "Недостаточно средств: нужно $500."
+				return
+			money -= 500
+			weapon_damage = 45
+			shop_status.text = "Улучшенный пистолет куплен. Баланс: $%d" % money
+		"armor":
+			if armor >= 100:
+				shop_status.text = "Броня уже полностью восстановлена."
+				return
+			if money < 650:
+				shop_status.text = "Недостаточно средств: нужно $650."
+				return
+			money -= 650
+			armor = 100
+			shop_status.text = "Броня пополнена. Баланс: $%d" % money
+		_:
+			push_error("Unknown shop item: %s" % item)
+			return
+	_play_sfx("ui")
+
+func _show_result_screen(won: bool) -> void:
+	result_title.text = "ПОБЕДА" if won else "ПОРАЖЕНИЕ"
+	result_title.add_theme_color_override("font_color", Color("#f0c75e") if won else Color("#dc7868"))
+	result_subtitle.text = "РАУНД %02d  •  %s" % [round_number, TEAM_NAMES[player_team]]
+	result_stats.text = "Здоровье: %d    Броня: %d    Баланс: $%d" % [player_health, armor, money]
+	result_layer.visible = true
+	_play_sfx("win" if won else "ui")
+
+func _next_round() -> void:
+	if network_connected and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		network_peer.send_text(JSON.stringify({"type": "round_reset"}))
+	round_number += 1
+	_start_round()
+
+func _return_to_menu() -> void:
+	network_peer.close()
+	network_connected = false
+	network_connecting = false
+	network_player_id = ""
+	for remote in remote_players.values():
+		if is_instance_valid(remote.body):
+			remote.body.queue_free()
+	remote_players.clear()
+	menu_open = true
+	game_over = false
+	buy_open = false
+	result_layer.visible = false
+	shop_layer.visible = false
+	menu_layer.visible = true
+	_show_mode_selection()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _create_mobile_controls(root: Control) -> void:
-	var mobile_controls := Control.new()
+	mobile_controls = Control.new()
 	mobile_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mobile_controls.mouse_filter = Control.MOUSE_FILTER_PASS
-	mobile_controls.visible = OS.get_name() == "Android"
+	mobile_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_controls.visible = _is_touch_platform()
 	root.add_child(mobile_controls)
-	controls_label.visible = OS.get_name() != "Android"
-	_add_touch_button(mobile_controls, "▲", Vector2(112, -190), Vector2(64, 56), "forward", false)
-	_add_touch_button(mobile_controls, "◀", Vector2(40, -126), Vector2(64, 56), "left", false)
-	_add_touch_button(mobile_controls, "▼", Vector2(112, -126), Vector2(64, 56), "back", false)
-	_add_touch_button(mobile_controls, "▶", Vector2(184, -126), Vector2(64, 56), "right", false)
-	_add_touch_button(mobile_controls, "ОГОНЬ", Vector2(-190, -150), Vector2(130, 66), "fire", true)
-	_add_touch_button(mobile_controls, "ЦЕЛЬ", Vector2(-85, -150), Vector2(78, 66), "objective", true)
+	controls_label.visible = not _is_touch_platform()
+	touch_overlay = MobileTouchOverlay.new()
+	touch_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	touch_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_controls.add_child(touch_overlay)
+	mobile_fire_button = Button.new()
+	mobile_fire_button.text = "СТРЕЛЯТЬ"
+	mobile_fire_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	mobile_fire_button.offset_left = -158
+	mobile_fire_button.offset_top = -158
+	mobile_fire_button.offset_right = -24
+	mobile_fire_button.offset_bottom = -24
+	mobile_fire_button.custom_minimum_size = Vector2(134, 134)
+	mobile_fire_button.add_theme_font_size_override("font_size", 17)
+	mobile_fire_button.add_theme_color_override("font_color", Color("#fff4d6"))
+	var fire_style := StyleBoxFlat.new()
+	fire_style.bg_color = Color(0.55, 0.16, 0.12, 0.78)
+	fire_style.border_color = Color("#f0c75e")
+	fire_style.set_border_width_all(3)
+	fire_style.set_corner_radius_all(67)
+	mobile_fire_button.add_theme_stylebox_override("normal", fire_style)
+	var fire_pressed_style := fire_style.duplicate() as StyleBoxFlat
+	fire_pressed_style.bg_color = Color(0.78, 0.25, 0.16, 0.95)
+	mobile_fire_button.add_theme_stylebox_override("pressed", fire_pressed_style)
+	mobile_fire_button.add_theme_stylebox_override("hover", fire_style)
+	mobile_fire_button.visible = _is_touch_platform()
+	mobile_controls.add_child(mobile_fire_button)
 
-func _add_touch_button(parent: Control, text: String, position: Vector2, button_size: Vector2, action: String, align_right: bool) -> void:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = button_size
-	button.size = button_size
-	button.add_theme_font_size_override("font_size", 16)
-	button.anchor_top = 1.0
-	button.anchor_bottom = 1.0
-	if align_right:
-		button.anchor_left = 1.0
-		button.anchor_right = 1.0
-	button.position = position
-	button.button_down.connect(_set_mobile_action.bind(action, true))
-	button.button_up.connect(_set_mobile_action.bind(action, false))
-	parent.add_child(button)
-
-func _set_mobile_action(action: String, pressed: bool) -> void:
-	mobile_actions[action] = pressed
+func _is_touch_platform() -> bool:
+	return OS.get_name() == "Android" or OS.get_name() == "iOS"
 
 func _select_team(side: String) -> void:
 	game_mode = "bots"
@@ -672,10 +1095,13 @@ func _select_team(side: String) -> void:
 	enemy_team = "CT" if side == "T" else "T"
 	menu_open = false
 	menu_layer.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if OS.get_name() == "Android" else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _is_touch_platform() else Input.MOUSE_MODE_CAPTURED
 	_start_round()
 
 func _start_round() -> void:
+	_reset_mobile_touches()
+	shop_layer.visible = false
+	result_layer.visible = false
 	round_time = ROUND_TIME
 	player_health = 100
 	armor = 50
@@ -702,10 +1128,16 @@ func _start_round() -> void:
 	if game_mode == "network":
 		spawn = network_spawn_position
 	player = _make_actor(spawn, TEAM_COLORS[player_team])
+	for child in player.get_children():
+		if child is MeshInstance3D:
+			child.layers = LOCAL_BODY_LAYER
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 1.55, 0)
+	camera.cull_mask = 0xFFFFF & ~LOCAL_BODY_LAYER
 	camera.current = true
 	player.add_child(camera)
+	_add_viewmodel(camera)
+	spectate_index = 0
 	if game_mode == "bots":
 		for i in range(4):
 			var lane := float(i - 2) * 2.0
@@ -729,18 +1161,77 @@ func _make_actor(position: Vector3, color: Color) -> CharacterBody3D:
 	collision.shape = capsule_shape
 	collision.position.y = 0.9
 	actor.add_child(collision)
-	var model := MeshInstance3D.new()
-	var capsule_mesh := CapsuleMesh.new()
-	capsule_mesh.radius = 0.36
-	capsule_mesh.height = 1.8
-	model.mesh = capsule_mesh
-	model.position.y = 0.9
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	model.material_override = material
-	actor.add_child(model)
+	var fabric := _make_soldier_material(color, 0.92)
+	fabric.albedo_texture = soldier_fabric_texture
+	fabric.uv1_scale = Vector3(3, 3, 3)
+	var armor_material := _make_soldier_material(color.darkened(0.27), 0.78)
+	var dark_material := _make_soldier_material(Color("#202a30"), 0.82)
+	var metal_material := _make_soldier_material(Color("#626a68"), 0.38, 0.62)
+	var skin_material := _make_soldier_material(Color("#96715b"), 0.9)
+	var gear_material := _make_soldier_material(color.lightened(0.12), 0.88)
+
+	_add_actor_part(actor, CapsuleMesh.new(), Vector3(0, 1.17, 0), fabric, Vector3(0.32, 0.4, 0.28))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.2, -0.035), armor_material, Vector3(0.64, 0.62, 0.38))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.22, -0.24), gear_material, Vector3(0.4, 0.29, 0.055))
+	_add_actor_part(actor, SphereMesh.new(), Vector3(0, 1.67, -0.015), skin_material, Vector3(0.16, 0.18, 0.15))
+	_add_actor_part(actor, SphereMesh.new(), Vector3(0, 1.81, -0.015), dark_material, Vector3(0.2, 0.12, 0.185))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.76, -0.19), armor_material, Vector3(0.42, 0.065, 0.12))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.56, 0.23), dark_material, Vector3(0.43, 0.46, 0.22))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 0.79, 0.0), dark_material, Vector3(0.53, 0.1, 0.42))
+
+	for side in [-1.0, 1.0]:
+		_add_actor_part(actor, CapsuleMesh.new(), Vector3(side * 0.43, 1.18, -0.015), fabric, Vector3(0.14, 0.35, 0.14), Vector3(0, 0, side * -0.18))
+		_add_actor_part(actor, SphereMesh.new(), Vector3(side * 0.45, 1.42, -0.015), armor_material, Vector3(0.17, 0.1, 0.16))
+		_add_actor_part(actor, CapsuleMesh.new(), Vector3(side * 0.19, 0.43, 0.015), fabric, Vector3(0.16, 0.34, 0.18))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.19, 0.12, -0.07), dark_material, Vector3(0.34, 0.16, 0.48))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.19, -0.27), gear_material, Vector3(0.18, 0.2, 0.13))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 1.0, -0.27), gear_material, Vector3(0.18, 0.16, 0.13))
+		_add_actor_part(actor, BoxMesh.new(), Vector3(side * 0.23, 0.79, -0.04), dark_material, Vector3(0.12, 0.11, 0.14))
+
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.12, -0.36), dark_material, Vector3(0.17, 0.12, 0.56))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.12, -0.64), metal_material, Vector3(0.075, 0.075, 0.42))
+	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.12, -0.18), dark_material, Vector3(0.2, 0.14, 0.18))
 	add_child(actor)
 	return actor
+
+func _make_soldier_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+func _make_fabric_texture() -> Texture2D:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.045
+	noise.fractal_octaves = 3
+	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in range(128):
+		for x in range(128):
+			var value := noise.get_noise_2d(float(x), float(y))
+			var tone := 0.57 if value < -0.22 else 0.76 if value < 0.16 else 0.96
+			image.set_pixel(x, y, Color(tone, tone, tone, 1.0))
+	return ImageTexture.create_from_image(image)
+
+func _add_actor_part(actor: Node3D, mesh: Mesh, position: Vector3, material: Material, scale: Vector3, rotation: Vector3 = Vector3.ZERO) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = position
+	part.scale = scale
+	part.rotation = rotation
+	part.material_override = material
+	actor.add_child(part)
+
+func _add_viewmodel(camera_node: Camera3D) -> void:
+	var viewmodel := Node3D.new()
+	viewmodel.name = "Viewmodel"
+	viewmodel.position = Vector3(0.28, -0.32, -0.55)
+	camera_node.add_child(viewmodel)
+	var grip := _make_soldier_material(Color("#2a3034"), 0.45, 0.35)
+	var slide := _make_soldier_material(TEAM_COLORS[player_team].darkened(0.1), 0.5, 0.25)
+	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0, 0.16), grip, Vector3(0.08, 0.1, 0.28))
+	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0.045, -0.1), slide, Vector3(0.04, 0.045, 0.36))
+	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, -0.02, 0.34), grip, Vector3(0.07, 0.11, 0.1))
 
 func _make_bot(side: String, position: Vector3) -> Dictionary:
 	var body := _make_actor(position, TEAM_COLORS[side])
@@ -750,6 +1241,10 @@ func _make_bot(side: String, position: Vector3) -> Dictionary:
 func _process(delta: float) -> void:
 	_detect_device()
 	_poll_network(delta)
+	if mobile_look_touch != -1 and not mobile_objective_hold:
+		mobile_look_time += delta
+		if mobile_look_time >= 0.55 and mobile_look_distance < 18.0:
+			mobile_objective_hold = true
 	if menu_open:
 		if bot_team_buttons.visible and Input.is_key_pressed(KEY_1):
 			_select_team("T")
@@ -766,10 +1261,18 @@ func _process(delta: float) -> void:
 	if game_over:
 		_update_hud()
 		return
+	if buy_open:
+		_update_hud()
+		return
+	if mobile_fire_touch != -1 and player_health > 0:
+		_shoot()
 	round_time = maxf(round_time - delta, 0.0)
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 	message_timer = maxf(message_timer - delta, 0.0)
-	_update_player(delta)
+	if player_health > 0:
+		_update_player(delta)
+	else:
+		_update_spectate()
 	_update_bots(delta)
 	_update_tracers(delta)
 	_update_objective(delta)
@@ -802,10 +1305,7 @@ func _update_player(delta: float) -> void:
 	if Input.is_key_pressed(KEY_S): movement.y += 1
 	if Input.is_key_pressed(KEY_A): movement.x -= 1
 	if Input.is_key_pressed(KEY_D): movement.x += 1
-	if mobile_actions.forward: movement.y -= 1
-	if mobile_actions.back: movement.y += 1
-	if mobile_actions.left: movement.x -= 1
-	if mobile_actions.right: movement.x += 1
+	movement += mobile_move
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var pad := pads[0]
@@ -831,27 +1331,14 @@ func _update_player(delta: float) -> void:
 	player.rotation.y = player_yaw
 	if Input.is_action_pressed("shoot") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_shoot()
-	if mobile_actions.fire:
-		_shoot()
 	if Input.is_action_just_pressed("reload"):
 		_reload()
 	if Input.is_action_just_pressed("buy"):
-		buy_open = not buy_open
-		status_message = "B: МАГАЗИН • 1: ПИСТОЛЕТ ($500) • 2: БРОНЯ ($650)" if buy_open else ""
-	if buy_open and Input.is_key_pressed(KEY_1) and money >= 500:
-		money -= 500
-		weapon_damage = 45
-		status_message = "УЛУЧШЕННЫЙ ПИСТОЛЕТ КУПЛЕН"
-		buy_open = false
-	if buy_open and Input.is_key_pressed(KEY_2) and money >= 650:
-		money -= 650
-		armor = 100
-		status_message = "БРОНЯ КУПЛЕНА"
-		buy_open = false
+		_toggle_shop()
 	_handle_objective_input(delta)
 
 func _handle_objective_input(delta: float) -> void:
-	var action_held: bool = Input.is_key_pressed(KEY_E) or mobile_actions.objective
+	var action_held: bool = Input.is_key_pressed(KEY_E) or mobile_objective_hold
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		action_held = action_held or Input.is_joy_button_pressed(pads[0], JOY_BUTTON_B)
@@ -868,6 +1355,7 @@ func _handle_objective_input(delta: float) -> void:
 				bomb_planted = true
 				bomb_timer = 40.0
 				status_message = "БОМБА УСТАНОВЛЕНА • ЗАЩИЩАЙТЕ ТОЧКУ A"
+				_play_sfx("bomb_arm")
 			objective_progress = 0.0
 			message_timer = 4.0
 	elif player_team == "CT" and bomb_planted and _flat_distance(player.global_position, SITE_A) < 3.4:
@@ -880,14 +1368,16 @@ func _handle_objective_input(delta: float) -> void:
 				bomb_planted = false
 				_end_round(true)
 				status_message = "БОМБА ОБЕЗВРЕЖЕНА • ПОБЕДА СПЕЦНАЗА"
+				_play_sfx("bomb_defuse")
 	else:
 		objective_progress = maxf(objective_progress - delta * 2.0, 0.0)
 
 func _update_objective(delta: float) -> void:
-	if not bomb_planted:
+	if game_mode == "network" or not bomb_planted:
 		return
 	bomb_timer -= delta
 	if bomb_timer <= 0:
+		_play_sfx("explosion")
 		_end_round(player_team == "T")
 		status_message = "БОМБА ВЗОРВАЛАСЬ • ПОБЕДА ТЕРРОРИСТОВ" if player_team == "T" else "БОМБА ВЗОРВАЛАСЬ • ПОРАЖЕНИЕ"
 
@@ -897,10 +1387,11 @@ func _flat_distance(first: Vector3, second: Vector3) -> float:
 	return a.distance_to(b)
 
 func _shoot() -> void:
-	if fire_cooldown > 0.0 or reload_time > 0.0 or ammo <= 0:
+	if player_health <= 0 or fire_cooldown > 0.0 or reload_time > 0.0 or ammo <= 0:
 		return
 	fire_cooldown = 0.24
 	ammo -= 1
+	_play_sfx("shoot")
 	var origin := camera.global_position
 	var direction := -camera.global_transform.basis.z
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 80.0)
@@ -922,6 +1413,7 @@ func _reload() -> void:
 	if reload_time <= 0.0 and ammo < 20 and reserve_ammo > 0:
 		reload_time = 1.3
 		status_message = "ПЕРЕЗАРЯДКА"
+		_play_sfx("reload")
 
 func _update_bots(delta: float) -> void:
 	if game_mode != "bots":
@@ -943,8 +1435,10 @@ func _update_bots(delta: float) -> void:
 	if _living_count(enemies) == 0 and not game_over:
 		_end_round(true)
 		status_message = "ПРОТИВНИКИ УНИЧТОЖЕНЫ • ПОБЕДА"
-	if player_health <= 0 and not game_over:
+	elif player_health <= 0 and _living_count(allies) == 0 and not game_over:
 		_end_round(false)
+		status_message = "КОМАНДА УНИЧТОЖЕНА • ПОРАЖЕНИЕ"
+	elif player_health <= 0 and not game_over and message_timer <= 0.0:
 		status_message = "ВЫ УСТРАНЕНЫ • РАУНД ПРОДОЛЖАЕТСЯ"
 
 func _update_bot_team(team: Array[Dictionary], targets: Array[Dictionary], delta: float) -> void:
@@ -991,6 +1485,7 @@ func _bot_fire(bot: Dictionary, target_position: Vector3, target_bot: Dictionary
 	var body: CharacterBody3D = bot.body
 	var origin := body.global_position + Vector3(0, 1.35, 0)
 	var direction := (target_position - origin).normalized()
+	_play_sfx("shoot")
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 55.0)
 	query.exclude = [body.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -1004,14 +1499,52 @@ func _bot_fire(bot: Dictionary, target_position: Vector3, target_bot: Dictionary
 	_add_tracer(origin, end, TEAM_COLORS[bot.side].lightened(0.3))
 
 func _damage_player(amount: int) -> void:
+	if player_health <= 0:
+		return
 	var absorbed: int = mini(armor, amount / 2)
 	armor -= absorbed
 	player_health -= amount - absorbed
+	_play_sfx("hit")
 	if player_health <= 0:
 		player_health = 0
+		_begin_spectate()
+
+func _begin_spectate() -> void:
+	spectate_index = 0
+	status_message = "ВЫ УСТРАНЕНЫ • РАУНД ПРОДОЛЖАЕТСЯ" if _living_count(allies) > 0 else "КОМАНДА УНИЧТОЖЕНА • ПОРАЖЕНИЕ"
+	message_timer = 4.0
+	var viewmodel := camera.get_node_or_null("Viewmodel") if is_instance_valid(camera) else null
+	if viewmodel:
+		viewmodel.visible = false
+
+func _update_spectate() -> void:
+	if not is_instance_valid(camera):
+		return
+	var anchors: Array[Node3D] = []
+	if game_mode == "bots":
+		for bot in allies:
+			if bot.alive and is_instance_valid(bot.body):
+				anchors.append(bot.body)
+	else:
+		for remote in remote_players.values():
+			var remote_body: CharacterBody3D = remote.body
+			if (
+				is_instance_valid(remote_body)
+				and remote_body.visible
+				and str(remote_body.get_meta("team", "")) == player_team
+				and int(remote_body.get_meta("health", 0)) > 0
+			):
+				anchors.append(remote_body)
+	if anchors.is_empty():
+		return
+	spectate_index = posmod(spectate_index, anchors.size())
+	var body := anchors[spectate_index]
+	var look := Basis.from_euler(Vector3(player_pitch, player_yaw, 0.0))
+	camera.global_transform = Transform3D(look, body.global_position + Vector3(0.0, 1.72, 0.0))
 
 func _damage_bot(bot: Dictionary, amount: int) -> void:
 	bot.health -= amount
+	_play_sfx("hit")
 	if bot.health <= 0:
 		bot.health = 0
 		bot.alive = false
@@ -1053,9 +1586,9 @@ func _add_tracer(start: Vector3, finish: Vector3, color: Color) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tracer.material_override = material
 	tracer.position = (start + finish) * 0.5
+	add_child(tracer)
 	tracer.look_at(finish, Vector3.UP)
 	tracer.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-	add_child(tracer)
 	tracers.append({"node": tracer, "time": 0.09})
 
 func _update_tracers(delta: float) -> void:
@@ -1066,13 +1599,18 @@ func _update_tracers(delta: float) -> void:
 			tracers.remove_at(index)
 
 func _end_round(won: bool) -> void:
+	if game_over:
+		return
+	_reset_mobile_touches()
 	game_over = true
 	buy_open = false
+	shop_layer.visible = false
 	if won:
 		money += 3250
-		status_message = "РАУНД ВЫИГРАН • ENTER — СЛЕДУЮЩИЙ"
+		status_message = "РАУНД ВЫИГРАН"
 	else:
-		status_message = "РАУНД ПРОИГРАН • ENTER — СЛЕДУЮЩИЙ"
+		status_message = "РАУНД ПРОИГРАН"
+	_show_result_screen(won)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1083,34 +1621,104 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.keycode == KEY_2:
 				_select_team("CT")
 		return
+	if buy_open:
+		if event is InputEventKey and event.pressed:
+			if event.keycode == KEY_ESCAPE or event.keycode == KEY_B:
+				_close_shop()
+			elif event.keycode == KEY_1:
+				_buy_item("pistol")
+			elif event.keycode == KEY_2:
+				_buy_item("armor")
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look(event.relative)
 	elif event is InputEventKey and event.pressed:
-		if event.keycode == KEY_ESCAPE:
+		if event.keycode == KEY_ESCAPE and game_over:
+			_return_to_menu()
+		elif event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode == KEY_ENTER and game_over:
-			if network_connected and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
-				network_peer.send_text(JSON.stringify({"type": "round_reset"}))
-			round_number += 1
-			_start_round()
+			_next_round()
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not game_over:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _exit_tree() -> void:
+	for player_node in sfx_players:
+		player_node.stop()
+		player_node.stream = null
 	if network_peer.get_ready_state() != WebSocketPeer.STATE_CLOSED:
 		network_peer.close()
 
 func _input(event: InputEvent) -> void:
-	if OS.get_name() != "Android" or menu_open or game_over:
+	if not _is_touch_platform() or menu_open or game_over or buy_open:
 		return
-	var viewport_size := get_viewport().get_visible_rect().size
+	_handle_mobile_touch(event, get_viewport().get_visible_rect().size)
+
+func _handle_mobile_touch(event: InputEvent, viewport_size: Vector2) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x > viewport_size.x * 0.38 and event.position.y < viewport_size.y * 0.72:
-			mobile_look_touch = event.index
-		elif not event.pressed and event.index == mobile_look_touch:
-			mobile_look_touch = -1
-	elif event is InputEventScreenDrag and event.index == mobile_look_touch:
-		_apply_look(event.relative)
+		if event.pressed:
+			if _is_mobile_fire_position(event.position, viewport_size) and mobile_fire_touch == -1:
+				mobile_fire_touch = event.index
+				_shoot()
+			elif event.position.x < viewport_size.x * 0.2 and event.position.y < viewport_size.y * 0.2 and mobile_shop_touch == -1:
+				mobile_shop_touch = event.index
+			elif event.position.x < viewport_size.x * 0.5 and mobile_move_touch == -1:
+				mobile_move_touch = event.index
+				mobile_move_origin = event.position
+				mobile_move = Vector2.ZERO
+				touch_overlay.show_move(mobile_move_origin, Vector2.ZERO)
+			elif event.position.x >= viewport_size.x * 0.5 and mobile_look_touch == -1:
+				mobile_look_touch = event.index
+				mobile_look_origin = event.position
+				mobile_look_position = event.position
+				mobile_look_distance = 0.0
+				mobile_look_time = 0.0
+				mobile_objective_hold = false
+				touch_overlay.show_look(mobile_look_origin, Vector2.ZERO)
+		else:
+			if event.index == mobile_fire_touch:
+				mobile_fire_touch = -1
+			elif event.index == mobile_shop_touch:
+				mobile_shop_touch = -1
+				_toggle_shop()
+			elif event.index == mobile_move_touch:
+				mobile_move_touch = -1
+				mobile_move = Vector2.ZERO
+				touch_overlay.hide_move()
+			if event.index == mobile_look_touch:
+				if not mobile_objective_hold and mobile_look_distance < 18.0 and mobile_look_time < 0.55:
+					_shoot()
+				mobile_look_touch = -1
+				mobile_objective_hold = false
+				touch_overlay.hide_look()
+	elif event is InputEventScreenDrag:
+		if event.index == mobile_move_touch:
+			var offset: Vector2 = event.position - mobile_move_origin
+			mobile_move = (offset / _mobile_stick_radius(viewport_size)).limit_length(1.0)
+			touch_overlay.show_move(mobile_move_origin, offset)
+		elif event.index == mobile_look_touch:
+			mobile_look_position = event.position
+			mobile_look_distance += event.relative.length()
+			if mobile_look_distance >= 18.0:
+				mobile_objective_hold = false
+			touch_overlay.show_look(mobile_look_origin, mobile_look_position - mobile_look_origin)
+			_apply_look(event.relative)
+
+func _mobile_stick_radius(viewport_size: Vector2) -> float:
+	return maxf(minf(viewport_size.x, viewport_size.y) * 0.11, 48.0)
+
+func _is_mobile_fire_position(position: Vector2, viewport_size: Vector2) -> bool:
+	return position.x >= viewport_size.x - 158.0 and position.y >= viewport_size.y - 158.0
+
+func _reset_mobile_touches() -> void:
+	mobile_move_touch = -1
+	mobile_shop_touch = -1
+	mobile_fire_touch = -1
+	mobile_look_touch = -1
+	mobile_move = Vector2.ZERO
+	mobile_objective_hold = false
+	if is_instance_valid(touch_overlay):
+		touch_overlay.clear_sticks()
 
 func _apply_look(relative: Vector2) -> void:
 	player_yaw -= relative.x * 0.0025
@@ -1142,7 +1750,9 @@ func _update_hud() -> void:
 	hud_label.text = "%s     РАУНД %02d     %s\nHP %03d   БРОНЯ %03d     ПАТРОНЫ %02d / %02d     $%04d\n%s     УСТРОЙСТВО: %s" % [
 		TEAM_NAMES[player_team], round_number, clock, player_health, armor, ammo, reserve_ammo, money, team_count, device_name
 	]
-	center_label.text = status_message if message_timer > 0.0 or game_over or buy_open else ""
+	center_label.text = status_message if message_timer > 0.0 or game_over or player_health <= 0 else ""
+	if is_instance_valid(crosshair):
+		crosshair.visible = player_health > 0 and not buy_open and not game_over
 	if objective_progress > 0.0:
 		center_label.text += "\nПРОГРЕСС: %d%%" % int(minf(objective_progress / (5.0 if player_team == "CT" else 3.0), 1.0) * 100.0)
 
