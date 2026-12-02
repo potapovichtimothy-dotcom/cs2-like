@@ -57,13 +57,54 @@ const CAPTURE_RADIUS := 4.2
 const CAPTURE_TIME := 12.0
 const GITHUB_API := "https://api.github.com/repos/%s/releases/latest"
 const WEAPONS := {
-	"pistol": {"name": "ПИСТОЛЕТ", "damage": 26, "cooldown": 0.20, "mag": 12, "reserve": 48, "reload": 1.2, "pellets": 1, "spread": 0.006, "range": 80.0, "price": 0, "auto": false, "color": Color("#3a4046")},
-	"smg": {"name": "ПП «ВИТЯЗЬ»", "damage": 22, "cooldown": 0.095, "mag": 30, "reserve": 120, "reload": 1.7, "pellets": 1, "spread": 0.02, "range": 60.0, "price": 1400, "auto": true, "color": Color("#4a545c")},
-	"shotgun": {"name": "ДРОБОВИК", "damage": 12, "cooldown": 0.85, "mag": 6, "reserve": 24, "reload": 2.9, "pellets": 8, "spread": 0.055, "range": 26.0, "price": 1100, "auto": false, "color": Color("#5d4a33")},
-	"rifle": {"name": "АК-74М", "damage": 33, "cooldown": 0.115, "mag": 30, "reserve": 90, "reload": 2.2, "pellets": 1, "spread": 0.009, "range": 95.0, "price": 2700, "auto": true, "color": Color("#37424c")},
-	"sniper": {"name": "СВД", "damage": 115, "cooldown": 1.45, "mag": 5, "reserve": 15, "reload": 3.1, "pellets": 1, "spread": 0.001, "range": 170.0, "price": 4750, "auto": false, "color": Color("#2e3a46")},
+	"pistol": {"name": "ПИСТОЛЕТ", "damage": 26, "cooldown": 0.20, "mag": 12, "reserve": 48, "reload": 1.2, "pellets": 1, "spread": 0.006, "range": 80.0, "price": 0, "auto": false, "kick": 0.011, "color": Color("#3a4046")},
+	"smg": {"name": "ПП «ВИТЯЗЬ»", "damage": 22, "cooldown": 0.095, "mag": 30, "reserve": 120, "reload": 1.7, "pellets": 1, "spread": 0.02, "range": 60.0, "price": 1400, "auto": true, "kick": 0.004, "color": Color("#4a545c")},
+	"shotgun": {"name": "ДРОБОВИК", "damage": 12, "cooldown": 0.85, "mag": 6, "reserve": 24, "reload": 2.9, "pellets": 8, "spread": 0.055, "range": 26.0, "price": 1100, "auto": false, "kick": 0.024, "color": Color("#5d4a33")},
+	"rifle": {"name": "АК-74М", "damage": 33, "cooldown": 0.115, "mag": 30, "reserve": 90, "reload": 2.2, "pellets": 1, "spread": 0.009, "range": 95.0, "price": 2700, "auto": true, "kick": 0.007, "color": Color("#37424c")},
+	"sniper": {"name": "СВД", "damage": 115, "cooldown": 1.45, "mag": 5, "reserve": 15, "reload": 3.1, "pellets": 1, "spread": 0.001, "range": 170.0, "price": 4750, "auto": false, "kick": 0.032, "color": Color("#2e3a46")},
 }
 const SHOP_WEAPONS := ["smg", "shotgun", "rifle", "sniper"]
+const MATCH_TARGET := 13
+const GRENADE_TYPES := {
+	"he": {"name": "ОСКОЛОЧНАЯ", "price": 300, "color": Color("#b3452f")},
+	"flash": {"name": "ФЛЕШКА", "price": 300, "color": Color("#e8e4d8")},
+	"smoke": {"name": "ДЫМОВАЯ", "price": 300, "color": Color("#8b939a")},
+}
+const MAPS := {
+	"dust": {
+		"name": "ПЫЛЬНЫЙ ФОРТ",
+		"sky_top": Color("#3d6a96"), "sky_horizon": Color("#b9c9cf"),
+		"ground_bottom": Color("#4a4239"), "ground_horizon": Color("#8d8577"),
+		"fog": Color("#a9bfc9"), "fog_density": 0.006, "fog_sky": 0.4,
+		"sun_color": Color("#fff1d6"), "sun_energy": 1.35, "fill_energy": 0.28,
+		"ambient": 0.55, "ground": Color("#293238"), "wall": Color("#59666a"),
+		"accent": Color("#58635c"), "crate": Color("#8a6b45"), "hill": Color("#42524a"),
+		"lamp": Color("#ffc98a"), "site_a": Color("#d5934b"), "site_b": Color("#4aa3ff"),
+		"lamp_count": 2,
+	},
+	"night": {
+		"name": "НОЧНОЙ РЕЙД",
+		"sky_top": Color("#0a0f22"), "sky_horizon": Color("#1b2a45"),
+		"ground_bottom": Color("#10151b"), "ground_horizon": Color("#27313c"),
+		"fog": Color("#131c2a"), "fog_density": 0.009, "fog_sky": 0.5,
+		"sun_color": Color("#8fb0e8"), "sun_energy": 0.5, "fill_energy": 0.12,
+		"ambient": 0.3, "ground": Color("#1c242b"), "wall": Color("#3d4854"),
+		"accent": Color("#37434e"), "crate": Color("#5f6a72"), "hill": Color("#232f36"),
+		"lamp": Color("#a8d4ff"), "site_a": Color("#e0a35c"), "site_b": Color("#6ab0ff"),
+		"lamp_count": 4,
+	},
+	"yard": {
+		"name": "ЗАВОДСКОЙ ДВОР",
+		"sky_top": Color("#3f6f96"), "sky_horizon": Color("#c4cdb9"),
+		"ground_bottom": Color("#37341f"), "ground_horizon": Color("#7a745c"),
+		"fog": Color("#aab8a4"), "fog_density": 0.005, "fog_sky": 0.35,
+		"sun_color": Color("#ffe9c4"), "sun_energy": 1.15, "fill_energy": 0.3,
+		"ambient": 0.5, "ground": Color("#2f2c26"), "wall": Color("#5f584c"),
+		"accent": Color("#54503f"), "crate": Color("#7a6244"), "hill": Color("#3c4534"),
+		"lamp": Color("#ffd9a0"), "site_a": Color("#cf8f45"), "site_b": Color("#4f9fe0"),
+		"lamp_count": 3,
+	},
+}
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -173,8 +214,33 @@ var spectate_index := 0
 var crosshair: Label
 var low_quality := false
 var sparks: Array[Dictionary] = []
+var arena_root: Node3D
+var current_map := "dust"
+var map_buttons: Dictionary = {}
+var score_t := 0
+var score_ct := 0
+var player_kills := 0
+var player_deaths := 0
+var match_winner := ""
+var grenade_counts := {"he": 0, "flash": 0, "smoke": 0}
+var grenade_type := "he"
+var projectiles: Array[Dictionary] = []
+var smoke_zones: Array[Dictionary] = []
+var scoreboard_label: Label
+var scoreboard_panel: PanelContainer
+var scoreboard_visible := false
+var ads_held := false
+var ads_active := false
+var spectate_name := ""
 var hitmarker_timer := 0.0
 var scope_frame: Control
+var map_rng := RandomNumberGenerator.new()
+var move_spread := 0.0
+var base_fov := 75.0
+var shop_weapon_buttons := {}
+var shop_grenade_buttons := {}
+var shop_armor_button: Button
+var shop_ammo_button: Button
 var bob_time := 0.0
 
 const LOCAL_BODY_LAYER := 1 << 19
@@ -187,6 +253,8 @@ func _ready() -> void:
 	_setup_input()
 	_setup_audio()
 	soldier_fabric_texture = _make_fabric_texture()
+	arena_root = Node3D.new()
+	add_child(arena_root)
 	_build_arena()
 	_create_menu()
 	get_viewport().size_changed.connect(_layout_menu)
@@ -215,84 +283,100 @@ func _setup_input() -> void:
 	shoot_event.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("shoot", shoot_event)
 
+func _rebuild_arena() -> void:
+	if not is_instance_valid(arena_root):
+		return
+	for child in arena_root.get_children():
+		child.queue_free()
+	_build_arena()
+
+func _jitter_prop(position: Vector3) -> Vector3:
+	return Vector3(
+		clampf(position.x + map_rng.randf_range(-1.2, 1.2), -20.6, 20.6),
+		position.y,
+		clampf(position.z + map_rng.randf_range(-1.2, 1.2), -13.6, 13.6)
+	)
+
 func _build_arena() -> void:
+	var theme: Dictionary = MAPS.get(current_map, MAPS["dust"])
+	map_rng.seed = hash(current_map)
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#3d6a96")
-	sky_material.sky_horizon_color = Color("#b9c9cf")
-	sky_material.ground_bottom_color = Color("#4a4239")
-	sky_material.ground_horizon_color = Color("#8d8577")
+	sky_material.sky_top_color = theme.sky_top
+	sky_material.sky_horizon_color = theme.sky_horizon
+	sky_material.ground_bottom_color = theme.ground_bottom
+	sky_material.ground_horizon_color = theme.ground_horizon
 	sky_material.sun_angle_max = 20.0
 	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_energy = theme.ambient
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	environment.fog_light_color = Color("#a9bfc9")
-	environment.fog_density = 0.006
-	environment.fog_sky_affect = 0.4
+	environment.fog_light_color = theme.fog
+	environment.fog_density = theme.fog_density
+	environment.fog_sky_affect = theme.fog_sky
 	environment.glow_enabled = not low_quality
 	if environment.glow_enabled:
 		environment.glow_intensity = 0.35
 		environment.glow_bloom = 0.08
 	environment_node.environment = environment
-	add_child(environment_node)
+	arena_root.add_child(environment_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -30, 0)
-	sun.light_energy = 1.35
-	sun.light_color = Color("#fff1d6")
+	sun.light_energy = theme.sun_energy
+	sun.light_color = theme.sun_color
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 45.0 if low_quality else 100.0
-	add_child(sun)
+	arena_root.add_child(sun)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(30, 140, 0)
-	fill.light_energy = 0.28
+	fill.light_energy = theme.fill_energy
 	fill.light_color = Color("#b9d2e8")
-	add_child(fill)
+	arena_root.add_child(fill)
 
-	_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), Color("#293238"), true)
-	_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), Color("#59666a"), true)
-	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), Color("#59666a"), true)
-	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), Color("#59666a"), true)
-	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), Color("#59666a"), true)
-	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), Color("#46545a"), false)
-	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), Color("#46545a"), false)
-	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), Color("#46545a"), false)
-	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), Color("#46545a"), false)
+	_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), theme.ground, true)
+	_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), theme.wall, true)
+	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), theme.wall, true)
+	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true)
+	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true)
+	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false)
+	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false)
+	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
+	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
 	if not low_quality:
 		for hill_index in range(12):
 			var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
 			var hill_radius := 33.0 + float(hill_index % 3) * 2.5
 			var hill_position := Vector3(cos(hill_angle) * hill_radius, -1.5, sin(hill_angle) * hill_radius * 0.78)
-			_add_box(hill_position, Vector3(9.0 + float(hill_index % 4) * 2.0, 5.0 + float(hill_index % 3) * 1.6, 7.0 + float((hill_index + 1) % 3) * 2.0), Color("#42524a").darkened(float(hill_index % 4) * 0.06), false)
+			_add_box(hill_position, Vector3(9.0 + float(hill_index % 4) * 2.0, 5.0 + float(hill_index % 3) * 1.6, 7.0 + float((hill_index + 1) % 3) * 2.0), theme.hill.darkened(float(hill_index % 4) * 0.06), false)
 		for site_light_position in [SITE_A, SITE_B]:
 			var site_light := OmniLight3D.new()
 			site_light.position = site_light_position + Vector3(0, 3.4, 0)
-			site_light.light_color = Color("#ffc98a")
+			site_light.light_color = theme.lamp
 			site_light.light_energy = 1.1
 			site_light.omni_range = 9.0
-			add_child(site_light)
+			arena_root.add_child(site_light)
 
 	for x in range(-20, 22, 4):
 		for z in range(-14, 15, 4):
-			_add_box(Vector3(x, 0.006, z), Vector3(0.025, 0.01, 30), Color("#344148"), false)
+			_add_box(Vector3(x, 0.006, z), Vector3(0.025, 0.01, 30), theme.accent.darkened(0.3), false)
 	for z in range(-14, 15, 4):
-		_add_box(Vector3(0, 0.007, z), Vector3(44, 0.01, 0.025), Color("#344148"), false)
+		_add_box(Vector3(0, 0.007, z), Vector3(44, 0.01, 0.025), theme.accent.darkened(0.3), false)
 
-	_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), Color("#58635c"), true)
-	_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), Color("#58635c"), true)
-	_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), Color("#58635c"), true)
-	_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), Color("#58635c"), true)
-	_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), Color("#9b7049"), true)
-	_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), Color("#9b7049"), true)
-	_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), Color("#9b7049"), true)
+	_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
+	_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
+	_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
+	_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
+	_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), theme.crate, true)
+	_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), theme.crate, true)
+	_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), theme.crate, true)
 
 	var crate_positions := [
 		Vector3(-19, 0.6, -11), Vector3(-19, 1.8, -11), Vector3(-17.4, 0.6, -10.2),
@@ -302,25 +386,34 @@ func _build_arena() -> void:
 		Vector3(-16.5, 0.55, 6.5), Vector3(2.5, 0.55, 0.5),
 	]
 	for crate_position in crate_positions:
-		_add_box(crate_position, Vector3(1.2, 1.2, 1.2), Color("#8a6b45").darkened(randf() * 0.12), true)
+		_add_box(_jitter_prop(crate_position), Vector3(1.2, 1.2, 1.2), theme.crate.darkened(map_rng.randf() * 0.12), true)
 	var barrel_positions := [
 		Vector3(-20.5, 0.65, 4.0), Vector3(-19.8, 0.65, 5.1), Vector3(20.8, 0.65, -4.5),
 		Vector3(-2.0, 0.65, -12.8), Vector3(16.8, 0.65, 8.8),
 	]
 	for barrel_position in barrel_positions:
-		_add_barrel(barrel_position, Color("#4d5d52") if randf() > 0.4 else Color("#7a4a38"))
-	for sandbag in [Vector3(-11, 0.35, -8.5), Vector3(-9.6, 0.35, -8.5), Vector3(-10.3, 1.0, -8.5), Vector3(8, 0.35, 9.5), Vector3(9.4, 0.35, 9.5), Vector3(8.7, 1.0, 9.5)]:
-		_add_box(sandbag, Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true)
-	for lamp_position in [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]:
+		_add_barrel(_jitter_prop(barrel_position), Color("#4d5d52") if map_rng.randf() > 0.4 else Color("#7a4a38"))
+	var sandbag_positions := [
+		Vector3(-11, 0.35, -8.5), Vector3(-9.6, 0.35, -8.5), Vector3(-10.3, 1.0, -8.5),
+		Vector3(8, 0.35, 9.5), Vector3(9.4, 0.35, 9.5), Vector3(8.7, 1.0, 9.5),
+	]
+	for sandbag_position in sandbag_positions:
+		_add_box(_jitter_prop(sandbag_position), Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true)
+	var lamp_positions := [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]
+	if int(theme.lamp_count) >= 3:
+		lamp_positions.append(Vector3(-21.5, 0, 13.5))
+	if int(theme.lamp_count) >= 4:
+		lamp_positions.append(Vector3(21.5, 0, -13.5))
+	for lamp_position in lamp_positions:
 		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false)
 		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false)
 		if not low_quality:
 			var lamp := OmniLight3D.new()
 			lamp.position = lamp_position + Vector3(0, 5.0, 0)
-			lamp.light_color = Color("#ffd9a0")
-			lamp.light_energy = 1.6
-			lamp.omni_range = 12.0
-			add_child(lamp)
+			lamp.light_color = theme.lamp
+			lamp.light_energy = 2.4 if current_map == "night" else 1.6
+			lamp.omni_range = 14.0 if current_map == "night" else 12.0
+			arena_root.add_child(lamp)
 
 	var site := MeshInstance3D.new()
 	var site_mesh := CylinderMesh.new()
@@ -330,20 +423,20 @@ func _build_arena() -> void:
 	site.mesh = site_mesh
 	site.position = Vector3(SITE_A.x, 0.02, SITE_A.z)
 	var site_material := StandardMaterial3D.new()
-	site_material.albedo_color = Color("#d5934b", 0.32)
+	site_material.albedo_color = Color(theme.site_a, 0.32)
 	site_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	site_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	site.mesh.surface_set_material(0, site_material)
-	add_child(site)
+	arena_root.add_child(site)
 	var site_b := MeshInstance3D.new()
 	site_b.mesh = site_mesh
 	site_b.position = Vector3(SITE_B.x, 0.02, SITE_B.z)
 	var site_b_material := StandardMaterial3D.new()
-	site_b_material.albedo_color = Color("#4aa3ff", 0.3)
+	site_b_material.albedo_color = Color(theme.site_b, 0.3)
 	site_b_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	site_b_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	site_b.mesh.surface_set_material(0, site_b_material)
-	add_child(site_b)
+	arena_root.add_child(site_b)
 	var site_b_ring := MeshInstance3D.new()
 	var ring_mesh := TorusMesh.new()
 	ring_mesh.inner_radius = CAPTURE_RADIUS - 0.15
@@ -354,11 +447,11 @@ func _build_arena() -> void:
 	site_b_ring.position = Vector3(SITE_B.x, 0.06, SITE_B.z)
 	site_b_ring.rotation.x = PI / 2.0
 	var ring_material := StandardMaterial3D.new()
-	ring_material.albedo_color = Color("#4aa3ff", 0.55)
+	ring_material.albedo_color = Color(theme.site_b, 0.55)
 	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	site_b_ring.material_override = ring_material
-	add_child(site_b_ring)
+	arena_root.add_child(site_b_ring)
 
 func _add_barrel(position: Vector3, color: Color) -> void:
 	var barrel := MeshInstance3D.new()
@@ -373,7 +466,7 @@ func _add_barrel(position: Vector3, color: Color) -> void:
 	material.roughness = 0.6
 	material.metallic = 0.35
 	barrel.material_override = material
-	add_child(barrel)
+	arena_root.add_child(barrel)
 	var body := StaticBody3D.new()
 	body.position = position
 	var collision := CollisionShape3D.new()
@@ -382,7 +475,7 @@ func _add_barrel(position: Vector3, color: Color) -> void:
 	shape.height = 1.3
 	collision.shape = shape
 	body.add_child(collision)
-	add_child(body)
+	arena_root.add_child(body)
 
 func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -393,7 +486,7 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	mesh.material = material
-	add_child(mesh_instance)
+	arena_root.add_child(mesh_instance)
 	if solid:
 		var body := StaticBody3D.new()
 		body.position = position
@@ -402,7 +495,7 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 		shape.size = size
 		collision.shape = shape
 		body.add_child(collision)
-		add_child(body)
+		arena_root.add_child(body)
 
 func _create_menu() -> void:
 	menu_layer = CanvasLayer.new()
@@ -495,6 +588,24 @@ func _create_menu() -> void:
 	mission_row.add_child(capture_mission_button)
 	mission_buttons["capture"] = capture_mission_button
 	_refresh_mission_buttons()
+	var map_label := Label.new()
+	map_label.text = "КАРТА"
+	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_label.add_theme_color_override("font_color", Color("#a9bac5"))
+	bot_team_buttons.add_child(map_label)
+	var map_row := HBoxContainer.new()
+	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	map_row.add_theme_constant_override("separation", 10)
+	bot_team_buttons.add_child(map_row)
+	for map_id in MAPS:
+		var map_button := Button.new()
+		map_button.text = MAPS[map_id].name
+		map_button.custom_minimum_size = Vector2(0, 46)
+		map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		map_button.pressed.connect(_set_map.bind(map_id))
+		map_row.add_child(map_button)
+		map_buttons[map_id] = map_button
+	_refresh_map_buttons()
 	var bot_back := Button.new()
 	bot_back.text = "НАЗАД К ВЫБОРУ РЕЖИМА"
 	bot_back.custom_minimum_size = Vector2(0, 48)
@@ -625,6 +736,20 @@ func _set_mission(kind: String) -> void:
 	mission_type = kind
 	_refresh_mission_buttons()
 	_play_sfx("ui")
+
+func _set_map(map_id: String) -> void:
+	if not MAPS.has(map_id):
+		return
+	current_map = map_id
+	_refresh_map_buttons()
+	if menu_open:
+		_rebuild_arena()
+	_play_sfx("ui")
+
+func _refresh_map_buttons() -> void:
+	for map_id in map_buttons:
+		var button: Button = map_buttons[map_id]
+		button.disabled = map_id == current_map
 
 func _refresh_mission_buttons() -> void:
 	for kind in mission_buttons:
@@ -1009,6 +1134,26 @@ func _create_hud() -> void:
 		scope_bar.offset_right = 0
 		scope_bar.offset_bottom = 0
 		scope_frame.add_child(scope_bar)
+	var board := PanelContainer.new()
+	board.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	board.offset_left = -330
+	board.offset_right = 330
+	board.offset_top = -270
+	board.offset_bottom = 270
+	var board_style := StyleBoxFlat.new()
+	board_style.bg_color = Color(0.03, 0.05, 0.07, 0.93)
+	board_style.border_color = Color("#5d8791")
+	board_style.set_border_width_all(1)
+	board_style.set_corner_radius_all(12)
+	board_style.set_content_margin_all(18)
+	board.add_theme_stylebox_override("panel", board_style)
+	board.visible = false
+	root.add_child(board)
+	scoreboard_panel = board
+	scoreboard_label = Label.new()
+	scoreboard_label.add_theme_font_size_override("font_size", 16)
+	scoreboard_label.add_theme_color_override("font_color", Color("#e8eef0"))
+	board.add_child(scoreboard_label)
 	_create_mobile_controls(root)
 	_create_shop_screen(root)
 	_create_result_screen(root)
@@ -1062,6 +1207,25 @@ func _create_shop_screen(root: Control) -> void:
 		weapon_button.pressed.connect(_buy_item.bind(weapon_id))
 		_connect_button_sound(weapon_button)
 		weapons_grid.add_child(weapon_button)
+		shop_weapon_buttons[weapon_id] = weapon_button
+	var grenade_label := Label.new()
+	grenade_label.text = "ГРАНАТЫ"
+	grenade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	grenade_label.add_theme_color_override("font_color", Color("#a9bac5"))
+	content.add_child(grenade_label)
+	var grenade_row := HBoxContainer.new()
+	grenade_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	grenade_row.add_theme_constant_override("separation", 16)
+	content.add_child(grenade_row)
+	for grenade_id in GRENADE_TYPES:
+		var grenade_info: Dictionary = GRENADE_TYPES[grenade_id]
+		var grenade_button := Button.new()
+		grenade_button.custom_minimum_size = Vector2(0, 84)
+		grenade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grenade_button.pressed.connect(_buy_item.bind("grenade_" + grenade_id))
+		_connect_button_sound(grenade_button)
+		grenade_row.add_child(grenade_button)
+		shop_grenade_buttons[grenade_id] = grenade_button
 	var support_row := HBoxContainer.new()
 	support_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	support_row.add_theme_constant_override("separation", 16)
@@ -1073,6 +1237,7 @@ func _create_shop_screen(root: Control) -> void:
 	armor_button.pressed.connect(_buy_item.bind("armor"))
 	_connect_button_sound(armor_button)
 	support_row.add_child(armor_button)
+	shop_armor_button = armor_button
 	var ammo_button := Button.new()
 	ammo_button.text = "ПОПОЛНЕНИЕ ПАТРОНОВ\n\nЗапас: максимум  •  Цена: $300"
 	ammo_button.custom_minimum_size = Vector2(280, 110)
@@ -1080,6 +1245,7 @@ func _create_shop_screen(root: Control) -> void:
 	ammo_button.pressed.connect(_buy_item.bind("ammo"))
 	_connect_button_sound(ammo_button)
 	support_row.add_child(ammo_button)
+	shop_ammo_button = ammo_button
 	shop_status = Label.new()
 	shop_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_status.add_theme_font_size_override("font_size", 18)
@@ -1236,6 +1402,7 @@ func _toggle_shop() -> void:
 	shop_layer.visible = buy_open
 	if buy_open:
 		shop_status.text = "Баланс: $%d  •  B / Esc закрыть" % money
+		_refresh_shop()
 		_reset_mobile_touches()
 		_focus_first_button(shop_layer)
 		_play_sfx("ui")
@@ -1246,7 +1413,47 @@ func _close_shop() -> void:
 	shop_layer.visible = false
 	_update_cursor_mode()
 
+func _refresh_shop() -> void:
+	for weapon_id in shop_weapon_buttons:
+		var weapon: Dictionary = WEAPONS[weapon_id]
+		var button: Button = shop_weapon_buttons[weapon_id]
+		var owned_suffix := "  •  В АРСЕНАЛЕ" if owned_weapons.has(weapon_id) else ""
+		button.text = "%s\n\nУрон: %d  •  %s  •  $%d%s" % [
+			weapon.name, weapon.damage, "АВТО" if weapon.auto else "ОЧЕРЕДЬ", weapon.price, owned_suffix
+		]
+		button.disabled = owned_weapons.has(weapon_id)
+	for grenade_id in shop_grenade_buttons:
+		var grenade_info: Dictionary = GRENADE_TYPES[grenade_id]
+		var grenade_button: Button = shop_grenade_buttons[grenade_id]
+		grenade_button.text = "%s\n\nЦена: $%d  •  У вас: %d" % [
+			grenade_info.name, grenade_info.price, int(grenade_counts[grenade_id])
+		]
+	if is_instance_valid(shop_armor_button):
+		shop_armor_button.text = "БРОНЕЖИЛЕТ\n\nБроня: %d/100  •  Цена: $650" % armor
+		shop_armor_button.disabled = armor >= 100 or money < 650
+	if is_instance_valid(shop_ammo_button):
+		shop_ammo_button.text = "ПОПОЛНЕНИЕ ПАТРОНОВ\n\nЗапас: максимум  •  Цена: $300"
+		shop_ammo_button.disabled = money < 300
+
 func _buy_item(item: String) -> void:
+	if item.begins_with("grenade_"):
+		var grenade_id := item.trim_prefix("grenade_")
+		if not GRENADE_TYPES.has(grenade_id):
+			return
+		var grenade_info: Dictionary = GRENADE_TYPES[grenade_id]
+		if int(grenade_counts[grenade_id]) >= 3:
+			shop_status.text = "Максимум 3 штуки одного типа."
+			return
+		if money < int(grenade_info.price):
+			shop_status.text = "Недостаточно средств: нужно $%d." % grenade_info.price
+			return
+		money -= int(grenade_info.price)
+		grenade_counts[grenade_id] = int(grenade_counts[grenade_id]) + 1
+		grenade_type = grenade_id
+		shop_status.text = "%s куплена! Баланс: $%d" % [grenade_info.name, money]
+		_refresh_shop()
+		_play_sfx("ui")
+		return
 	if WEAPONS.has(item):
 		var weapon: Dictionary = WEAPONS[item]
 		if owned_weapons.has(item):
@@ -1296,6 +1503,7 @@ func _buy_item(item: String) -> void:
 	else:
 		push_error("Unknown shop item: %s" % item)
 		return
+	_refresh_shop()
 	_play_sfx("ui")
 
 func _store_weapon_loadout(weapon_id: String) -> void:
@@ -1340,10 +1548,18 @@ func _cycle_weapon(step: int) -> void:
 	_play_sfx("ui")
 
 func _show_result_screen(won: bool) -> void:
-	result_title.text = "ПОБЕДА" if won else "ПОРАЖЕНИЕ"
+	var match_decided := match_winner != ""
+	if match_decided:
+		result_title.text = "МАТЧ ВЫИГРАН" if match_winner == player_team else "МАТЧ ПРОИГРАН"
+	else:
+		result_title.text = "ПОБЕДА" if won else "ПОРАЖЕНИЕ"
 	result_title.add_theme_color_override("font_color", Color("#f0c75e") if won else Color("#dc7868"))
-	result_subtitle.text = "РАУНД %02d  •  %s" % [round_number, TEAM_NAMES[player_team]]
-	result_stats.text = "Здоровье: %d    Броня: %d    Баланс: $%d" % [player_health, armor, money]
+	result_subtitle.text = "РАУНД %02d  •  %s %d : %d %s" % [
+		round_number, TEAM_NAMES["T"], score_t, score_ct, TEAM_NAMES["CT"]
+	]
+	result_stats.text = "Здоровье: %d    Броня: %d    Баланс: $%d    Убийства: %d    Смерти: %d" % [
+		player_health, armor, money, player_kills, player_deaths
+	]
 	result_layer.visible = true
 	_focus_first_button(result_layer)
 	_play_sfx("win" if won else "ui")
@@ -1351,7 +1567,17 @@ func _show_result_screen(won: bool) -> void:
 func _next_round() -> void:
 	if network_connected and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		network_peer.send_text(JSON.stringify({"type": "round_reset"}))
-	round_number += 1
+	if match_winner != "":
+		score_t = 0
+		score_ct = 0
+		round_number = 1
+		match_winner = ""
+		money = 800
+		armor = 50
+		player_kills = 0
+		player_deaths = 0
+	else:
+		round_number += 1
 	_start_round()
 
 func _return_to_menu() -> void:
@@ -1368,6 +1594,16 @@ func _return_to_menu() -> void:
 	buy_open = false
 	result_layer.visible = false
 	shop_layer.visible = false
+	score_t = 0
+	score_ct = 0
+	round_number = 1
+	match_winner = ""
+	money = 800
+	player_kills = 0
+	player_deaths = 0
+	owned_weapons = ["pistol"]
+	current_weapon = "pistol"
+	grenade_counts = {"he": 0, "flash": 0, "smoke": 0}
 	menu_layer.visible = true
 	_show_mode_selection()
 	_update_cursor_mode()
@@ -1407,6 +1643,7 @@ func _create_mobile_controls(root: Control) -> void:
 	mobile_controls.add_child(mobile_fire_button)
 	_add_mobile_button("ПЕРЕЗАРЯДКА", Control.PRESET_BOTTOM_RIGHT, Rect2(-196, -196, 96, 52), _reload)
 	_add_mobile_button("ОРУЖИЕ", Control.PRESET_TOP_RIGHT, Rect2(-150, 18, 126, 46), func() -> void: _cycle_weapon(1))
+	_add_mobile_button("ГРАНАТА", Control.PRESET_TOP_RIGHT, Rect2(-150, 72, 126, 46), _throw_grenade)
 	_add_mobile_button("ПРЫЖОК", Control.PRESET_BOTTOM_LEFT, Rect2(24, -104, 96, 56), func() -> void: mobile_jump_queued = true)
 	var action_button := _add_mobile_button("ДЕЙСТВИЕ", Control.PRESET_BOTTOM_RIGHT, Rect2(-330, -100, 124, 60), Callable())
 	action_button.button_down.connect(func() -> void: mobile_objective_hold = true)
@@ -1467,6 +1704,14 @@ func _start_round() -> void:
 	capture_progress = 0.0
 	game_over = false
 	buy_open = false
+	owned_weapons = ["pistol"]
+	current_weapon = "pistol"
+	weapon_loadouts.clear()
+	grenade_counts = {"he": 0, "flash": 0, "smoke": 0}
+	grenade_type = "he"
+	armor = max(armor, 50)
+	ads_held = false
+	move_spread = 0.0
 	if game_mode == "network":
 		mission_type = "bomb"
 	for weapon_id in owned_weapons:
@@ -1479,9 +1724,17 @@ func _start_round() -> void:
 	for tracer in tracers:
 		if is_instance_valid(tracer.node):
 			tracer.node.queue_free()
+	for projectile in projectiles:
+		if is_instance_valid(projectile.node):
+			projectile.node.queue_free()
+	for zone in smoke_zones:
+		if is_instance_valid(zone.node):
+			zone.node.queue_free()
 	allies.clear()
 	enemies.clear()
 	tracers.clear()
+	projectiles.clear()
+	smoke_zones.clear()
 	if is_instance_valid(player):
 		player.queue_free()
 	var spawn_x := -18.0 if player_team == "T" else 18.0
@@ -1494,6 +1747,7 @@ func _start_round() -> void:
 			child.layers = LOCAL_BODY_LAYER
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 1.55, 0)
+	camera.fov = base_fov
 	camera.cull_mask = 0xFFFFF & ~LOCAL_BODY_LAYER
 	camera.current = true
 	player.add_child(camera)
@@ -1509,6 +1763,11 @@ func _start_round() -> void:
 			enemies.append(_make_bot(enemy_team, Vector3(enemy_spawn_x, 0.0, lane)))
 	status_message = "РАУНД %d • ВЫ ЗА %s" % [round_number, TEAM_NAMES[player_team]]
 	message_timer = 4.0
+	if game_mode == "bots":
+		buy_open = true
+		shop_layer.visible = true
+		shop_status.text = "ЗАКУП НА РАУНД • Баланс: $%d  •  B / Esc закрыть" % money
+		_refresh_shop()
 	_update_cursor_mode()
 
 func _make_actor(position: Vector3, color: Color, weapon_id := "rifle", detail := true) -> CharacterBody3D:
@@ -1682,15 +1941,23 @@ func _make_bot(side: String, position: Vector3) -> Dictionary:
 	var body := _make_actor(position, TEAM_COLORS[side], weapon_id, not low_quality)
 	body.set_meta("team", side)
 	var jitter := Vector3(randf_range(-2.2, 2.2), 0.0, randf_range(-2.2, 2.2))
+	var label := "%s БОТ %d" % [side, randi_range(10, 99)]
+	body.set_meta("label", label)
 	return {
 		"body": body, "side": side, "health": 100,
 		"cooldown": randf_range(0.5, 1.5), "alive": true,
 		"weapon": weapon_id, "site_offset": jitter,
+		"label": label, "kills": 0, "deaths": 0,
+		"flash_timer": 0.0, "smoke_timer": 0.0,
 	}
 
 func _process(delta: float) -> void:
 	_detect_device()
 	_poll_network(delta)
+	var menu_pads := Input.get_connected_joypads()
+	scoreboard_visible = Input.is_key_pressed(KEY_TAB) or (
+		not menu_pads.is_empty() and Input.is_joy_button_pressed(menu_pads[0], JOY_BUTTON_BACK)
+	)
 	if mobile_look_touch != -1 and not mobile_objective_hold:
 		mobile_look_time += delta
 		if mobile_look_time >= 0.55 and mobile_look_distance < 18.0:
@@ -1726,6 +1993,8 @@ func _process(delta: float) -> void:
 	_update_bots(delta)
 	_update_tracers(delta)
 	_update_sparks(delta)
+	_update_projectiles(delta)
+	_update_smoke_zones(delta)
 	if hitmarker_timer > 0.0:
 		hitmarker_timer -= delta
 	_update_objective(delta)
@@ -1773,6 +2042,7 @@ func _update_player(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D): movement.x += 1
 	movement += mobile_move
 	var pads := Input.get_connected_joypads()
+	var pad_ads := false
 	if not pads.is_empty():
 		var pad := pads[0]
 		var stick := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
@@ -1783,15 +2053,19 @@ func _update_player(delta: float) -> void:
 		camera.rotation.x = player_pitch
 		if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.45:
 			_shoot()
+		pad_ads = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) < -0.45
 		if Input.is_joy_button_pressed(pad, JOY_BUTTON_A):
 			mobile_jump_queued = true
 	if movement.length() > 1.0:
 		movement = movement.normalized()
+	ads_active = ads_held or pad_ads
+	move_spread = movement.length() * (0.006 if ads_active else 0.02)
 	var forward := Vector3(-sin(player_yaw), 0, -cos(player_yaw))
 	var right := Vector3(cos(player_yaw), 0, -sin(player_yaw))
 	var direction := right * movement.x + forward * -movement.y
-	player.velocity.x = direction.x * PLAYER_SPEED
-	player.velocity.z = direction.z * PLAYER_SPEED
+	var speed_mult := 0.55 if ads_active else 1.0
+	player.velocity.x = direction.x * PLAYER_SPEED * speed_mult
+	player.velocity.z = direction.z * PLAYER_SPEED * speed_mult
 	player.velocity.y -= 20.0 * delta
 	if player.is_on_floor() and (mobile_jump_queued or Input.is_key_pressed(KEY_SPACE)):
 		player.velocity.y = 7.4
@@ -1803,6 +2077,8 @@ func _update_player(delta: float) -> void:
 	var bob_factor := minf(movement.length(), 1.0) if player.is_on_floor() else 0.0
 	bob_time += delta * 9.0 * bob_factor
 	camera.position.y = 1.55 + sin(bob_time) * 0.028 * bob_factor
+	var target_fov := base_fov * (0.42 if current_weapon == "sniper" and ads_active else (0.55 if ads_active else 1.0))
+	camera.fov = lerpf(camera.fov, target_fov, minf(delta * 10.0, 1.0))
 	if Input.is_action_pressed("shoot") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_shoot()
 	if Input.is_action_just_pressed("reload"):
@@ -1905,6 +2181,9 @@ func _shoot() -> void:
 	var pellets := int(weapon.pellets)
 	var range := float(weapon.range)
 	var spread := float(weapon.spread)
+	if ads_active:
+		spread *= 0.35
+	spread += move_spread
 	for pellet in range(pellets):
 		var direction := base_direction
 		if spread > 0.0:
@@ -1918,7 +2197,7 @@ func _shoot() -> void:
 			end = hit.position
 			var target := _find_bot(hit.collider)
 			if not target.is_empty() and target.side != player_team:
-				_damage_bot(target, weapon_damage)
+				_damage_bot(target, weapon_damage, "player")
 				hitmarker_timer = 0.18
 				_add_spark(end)
 			elif game_mode == "network":
@@ -1927,6 +2206,8 @@ func _shoot() -> void:
 					network_peer.send_text(JSON.stringify({"type": "hit", "target": remote_id}))
 		if pellet == 0 or pellets <= 3:
 			_add_tracer(origin, end, Color("#f2d48a"))
+	player_pitch = clampf(player_pitch + float(weapon.get("kick", 0.006)), -1.35, 1.35)
+	camera.rotation.x = player_pitch
 
 func _reload() -> void:
 	var weapon: Dictionary = WEAPONS[current_weapon]
@@ -1966,6 +2247,12 @@ func _update_bot_team(team: Array[Dictionary], targets: Array[Dictionary], delta
 		if not bot.alive:
 			continue
 		var body: CharacterBody3D = bot.body
+		bot.flash_timer = maxf(float(bot.get("flash_timer", 0.0)) - delta, 0.0)
+		bot.smoke_timer = maxf(float(bot.get("smoke_timer", 0.0)) - delta, 0.0)
+		for zone in smoke_zones:
+			if _flat_distance(body.global_position, zone.position) < float(zone.radius):
+				bot.smoke_timer = 0.5
+				break
 		var target_position := Vector3.ZERO
 		var target_bot: Dictionary = {}
 		var best_distance := INF
@@ -1998,8 +2285,8 @@ func _update_bot_team(team: Array[Dictionary], targets: Array[Dictionary], delta
 			body.velocity.x = move_toward(body.velocity.x, 0.0, 12.0 * delta)
 			body.velocity.z = move_toward(body.velocity.z, 0.0, 12.0 * delta)
 			body.move_and_slide()
-			bot.cooldown -= delta
-			if bot.cooldown <= 0.0:
+			bot.cooldown -= delta * (0.45 if bot.smoke_timer > 0.0 else 1.0)
+			if bot.cooldown <= 0.0 and bot.flash_timer <= 0.0 and bot.smoke_timer <= 0.0:
 				bot.cooldown = float(WEAPONS[bot.weapon].cooldown) * randf_range(4.0, 7.0)
 				_bot_fire(bot, target_position + Vector3(0, 1.0, 0), target_bot)
 		if flat_delta.length() > 0.1:
@@ -2023,7 +2310,7 @@ func _bot_fire(bot: Dictionary, target_position: Vector3, target_bot: Dictionary
 		if hit.collider == player and player_team != bot.side:
 			_damage_player(bot_damage)
 		elif not target_bot.is_empty() and hit.collider == target_bot.body:
-			_damage_bot(target_bot, bot_damage)
+			_damage_bot(target_bot, bot_damage, bot)
 	_add_tracer(origin, end, TEAM_COLORS[bot.side].lightened(0.3))
 
 func _damage_player(amount: int) -> void:
@@ -2037,6 +2324,7 @@ func _damage_player(amount: int) -> void:
 		damage_flash.color.a = 0.38
 	if player_health <= 0:
 		player_health = 0
+		player_deaths += 1
 		_begin_spectate()
 
 func _begin_spectate() -> void:
@@ -2066,21 +2354,28 @@ func _update_spectate() -> void:
 			):
 				anchors.append(remote_body)
 	if anchors.is_empty():
+		spectate_name = ""
 		return
 	spectate_index = posmod(spectate_index, anchors.size())
 	var body := anchors[spectate_index]
+	spectate_name = str(body.get_meta("label", "СОЮЗНИК"))
 	var look := Basis.from_euler(Vector3(player_pitch, player_yaw, 0.0))
 	camera.global_transform = Transform3D(look, body.global_position + Vector3(0.0, 1.72, 0.0))
 
-func _damage_bot(bot: Dictionary, amount: int) -> void:
+func _damage_bot(bot: Dictionary, amount: int, killer = null) -> void:
 	bot.health -= amount
 	_play_sfx("hit")
 	if bot.health <= 0:
 		bot.health = 0
 		bot.alive = false
+		bot.deaths = int(bot.get("deaths", 0)) + 1
 		var body: CharacterBody3D = bot.body
 		body.queue_free()
 		money += 300
+		if killer == "player":
+			player_kills += 1
+		elif killer is Dictionary:
+			killer.kills = int(killer.get("kills", 0)) + 1
 
 func _find_bot(collider: Object) -> Dictionary:
 	for bot in allies + enemies:
@@ -2133,6 +2428,137 @@ func _update_sparks(delta: float) -> void:
 		spark.velocity.y -= 9.0 * delta
 		node.scale = Vector3.ONE * maxf(spark.time / 0.14, 0.05)
 
+func _first_grenade_owned() -> String:
+	for kind in GRENADE_TYPES:
+		if int(grenade_counts.get(kind, 0)) > 0:
+			return kind
+	return ""
+
+func _cycle_grenade_type() -> void:
+	var kinds := GRENADE_TYPES.keys()
+	var index := kinds.find(grenade_type)
+	for step in range(1, kinds.size() + 1):
+		var candidate: String = kinds[posmod(index + step, kinds.size())]
+		if int(grenade_counts.get(candidate, 0)) > 0:
+			grenade_type = candidate
+			status_message = "ГРАНАТА: %s" % GRENADE_TYPES[grenade_type].name
+			message_timer = 1.4
+			_play_sfx("ui")
+			return
+	status_message = "НЕТ ГРАНАТ В ИНВЕНТАРЕ"
+	message_timer = 1.6
+	_play_sfx("ui")
+
+func _throw_grenade() -> void:
+	if player_health <= 0 or game_over or buy_open or menu_open:
+		return
+	var kind := grenade_type
+	if int(grenade_counts.get(kind, 0)) <= 0:
+		kind = _first_grenade_owned()
+		if kind == "":
+			status_message = "НЕТ ГРАНАТ — КУПИТЕ В МАГАЗИНЕ (B)"
+			message_timer = 2.0
+			return
+		grenade_type = kind
+	grenade_counts[kind] = int(grenade_counts[kind]) - 1
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.09
+	mesh.height = 0.18
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = GRENADE_TYPES[kind].color
+	material.roughness = 0.55
+	node.material_override = material
+	var origin := camera.global_position - camera.global_transform.basis.z * 0.6 + Vector3(0, -0.15, 0)
+	node.position = origin
+	add_child(node)
+	var velocity := -camera.global_transform.basis.z * 13.0 + Vector3(0, 4.4, 0)
+	projectiles.append({"node": node, "kind": kind, "velocity": velocity, "time": 6.0})
+	status_message = "ГРАНАТА: %s  •  осталось %d" % [GRENADE_TYPES[kind].name, int(grenade_counts[kind])]
+	message_timer = 1.2
+	if _is_touch_platform():
+		_cycle_grenade_type()
+	_play_sfx("ui")
+
+func _update_projectiles(delta: float) -> void:
+	for index in range(projectiles.size() - 1, -1, -1):
+		var projectile: Dictionary = projectiles[index]
+		projectile.time -= delta
+		var node: MeshInstance3D = projectile.node
+		if projectile.time <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			projectiles.remove_at(index)
+			continue
+		var previous := node.position
+		projectile.velocity.y -= 18.0 * delta
+		node.position += projectile.velocity * delta
+		var query := PhysicsRayQueryParameters3D.create(previous, node.position)
+		if is_instance_valid(player):
+			query.exclude = [player.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if node.position.y <= 0.12 or not hit.is_empty():
+			_detonate_grenade(str(projectile.kind), node.position)
+			node.queue_free()
+			projectiles.remove_at(index)
+
+func _detonate_grenade(kind: String, position: Vector3) -> void:
+	match kind:
+		"he":
+			_play_sfx("explosion")
+			for _i in range(12):
+				_add_spark(position + Vector3(randf_range(-1.2, 1.2), randf_range(0.0, 1.2), randf_range(-1.2, 1.2)))
+			for bot in allies + enemies:
+				if not bot.alive or bot.side == player_team:
+					continue
+				var distance := _flat_distance(bot.body.global_position, position)
+				if distance < 6.5:
+					_damage_bot(bot, int(140.0 * (1.0 - distance / 6.5)), "player")
+			if player_health > 0 and _flat_distance(player.global_position, position) < 4.0:
+				_damage_player(30)
+		"flash":
+			_play_sfx("bomb_arm")
+			for bot in allies + enemies:
+				if bot.alive and bot.side != player_team and _flat_distance(bot.body.global_position, position) < 13.0:
+					bot.flash_timer = 3.5
+			_add_spark(position + Vector3(0, 0.6, 0))
+		"smoke":
+			_play_sfx("ui")
+			_add_smoke_zone(position)
+		_:
+			pass
+
+func _add_smoke_zone(position: Vector3) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 4.5
+	mesh.height = 9.0
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = position + Vector3(0, 1.4, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.72, 0.75, 0.78, 0.5)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	node.material_override = material
+	add_child(node)
+	smoke_zones.append({"node": node, "position": position, "time": 14.0, "radius": 4.5})
+
+func _update_smoke_zones(delta: float) -> void:
+	for index in range(smoke_zones.size() - 1, -1, -1):
+		var zone: Dictionary = smoke_zones[index]
+		zone.time -= delta
+		var node: MeshInstance3D = zone.node
+		if zone.time <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			smoke_zones.remove_at(index)
+			continue
+		var fade := clampf(zone.time / 2.0, 0.0, 1.0)
+		var material := node.material_override as StandardMaterial3D
+		if material:
+			material.albedo_color.a = 0.5 * fade
+
 func _add_tracer(start: Vector3, finish: Vector3, color: Color) -> void:
 	var length := start.distance_to(finish)
 	if length < 0.1:
@@ -2169,9 +2595,22 @@ func _end_round(won: bool) -> void:
 	shop_layer.visible = false
 	if won:
 		money += 3250
+		if player_team == "T":
+			score_t += 1
+		else:
+			score_ct += 1
 		status_message = "РАУНД ВЫИГРАН"
 	else:
+		money += 1400
+		if player_team == "T":
+			score_ct += 1
+		else:
+			score_t += 1
 		status_message = "РАУНД ПРОИГРАН"
+	if score_t >= MATCH_TARGET:
+		match_winner = "T"
+	elif score_ct >= MATCH_TARGET:
+		match_winner = "CT"
 	_show_result_screen(won)
 	_update_cursor_mode()
 
@@ -2205,6 +2644,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					_next_round()
 			JOY_BUTTON_RIGHT_STICK:
 				mobile_jump_queued = true
+			JOY_BUTTON_DPAD_RIGHT:
+				_throw_grenade()
+			JOY_BUTTON_DPAD_LEFT:
+				_cycle_grenade_type()
+			JOY_BUTTON_DPAD_DOWN:
+				if player_health <= 0 and not game_over:
+					spectate_index += 1
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE and game_over:
 			_return_to_menu()
@@ -2214,13 +2660,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_next_round()
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_5 and not game_over:
 			_equip_weapon_index(event.keycode - KEY_1)
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_cycle_weapon(-1)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_cycle_weapon(1)
-		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not game_over:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif event.keycode == KEY_G and not game_over:
+			_throw_grenade()
+		elif event.keycode == KEY_T and not game_over:
+			_cycle_grenade_type()
+		elif event.keycode == KEY_Q and player_health <= 0 and not game_over:
+			spectate_index -= 1
+		elif event.keycode == KEY_E and player_health <= 0 and not game_over:
+			spectate_index += 1
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			ads_held = event.pressed
+		elif event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				if player_health <= 0 and not game_over:
+					spectate_index -= 1
+				else:
+					_cycle_weapon(-1)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				if player_health <= 0 and not game_over:
+					spectate_index += 1
+				else:
+					_cycle_weapon(1)
+			elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not game_over:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _exit_tree() -> void:
 	for player_node in sfx_players:
@@ -2334,6 +2797,8 @@ func _apply_look(relative: Vector2) -> void:
 
 func _update_hud() -> void:
 	if menu_open:
+		if is_instance_valid(scoreboard_panel):
+			scoreboard_panel.visible = false
 		return
 	var clock := "%02d:%02d" % [int(round_time) / 60, int(round_time) % 60]
 	if bomb_planted:
@@ -2353,20 +2818,40 @@ func _update_hud() -> void:
 	var team_count := "%s %d   VS   %s %d" % [
 		TEAM_NAMES[player_team], own_count, TEAM_NAMES[enemy_team], enemy_count
 	]
-	hud_label.text = "%s     РАУНД %02d     %s\n%s  HP %03d   БРОНЯ %03d     ПАТРОНЫ %02d / %02d     $%04d\n%s     УСТРОЙСТВО: %s" % [
-		TEAM_NAMES[player_team], round_number, clock, WEAPONS[current_weapon].name, player_health, armor, ammo, reserve_ammo, money, team_count, device_name
+	hud_label.text = "%s  СЧЁТ %d:%d  РАУНД %02d  %s\n%s  HP %03d   БРОНЯ %03d     ПАТРОНЫ %02d / %02d     $%04d\n%s  ГРАНАТА: %s ×%d     УСТРОЙСТВО: %s" % [
+		TEAM_NAMES[player_team], score_t, score_ct, round_number, clock,
+		WEAPONS[current_weapon].name, player_health, armor, ammo, reserve_ammo, money,
+		team_count, GRENADE_TYPES[grenade_type].name, int(grenade_counts.get(grenade_type, 0)), device_name
 	]
-	center_label.text = status_message if message_timer > 0.0 or game_over or player_health <= 0 else ""
+	if player_health <= 0 and not game_over:
+		center_label.text = "ВЫ УСТРАНЫ • НАБЛЮДЕНИЕ: %s • Q/E — смена цели" % (spectate_name if spectate_name != "" else "—")
+	else:
+		center_label.text = status_message if message_timer > 0.0 or game_over or player_health <= 0 else ""
 	if is_instance_valid(crosshair):
 		crosshair.visible = player_health > 0 and not buy_open and not game_over
 		crosshair.text = "✕" if hitmarker_timer > 0.0 else "+"
 		crosshair.add_theme_color_override("font_color", Color("#ff5f4a") if hitmarker_timer > 0.0 else Color(0.96, 0.97, 0.95, 0.9))
 	if is_instance_valid(scope_frame):
-		scope_frame.visible = current_weapon == "sniper" and player_health > 0 and not buy_open and not game_over
+		scope_frame.visible = current_weapon == "sniper" and ads_active and player_health > 0 and not buy_open and not game_over
 	if device_kind == "controller":
-		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   START — дальше" % device_name
+		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % device_name
 	else:
-		controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   R — перезарядка   B — магазин   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   колесо — смена"
+		controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   ПКМ — прицел   R — перезарядка   B — магазин   G — граната   T — тип   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   TAB — счёт"
+	if is_instance_valid(scoreboard_panel):
+		scoreboard_panel.visible = scoreboard_visible and not menu_open and not buy_open
+		if scoreboard_panel.visible:
+			var lines: Array[String] = [
+				"ТАБЛИЦА СЧЁТА",
+				"",
+				"%s  %d : %d  %s   (матч до %d)" % [TEAM_NAMES["T"], score_t, score_ct, TEAM_NAMES["CT"], MATCH_TARGET],
+				"",
+				"ВЫ (%s)    Убийства: %d    Смерти: %d    $%d" % [TEAM_NAMES[player_team], player_kills, player_deaths, money],
+			]
+			for bot in allies:
+				lines.append("  союзник %-12s У:%d С:%d" % [bot.label, bot.kills, bot.deaths])
+			for bot in enemies:
+				lines.append("  враг    %-12s У:%d С:%d" % [bot.label, bot.kills, bot.deaths])
+			scoreboard_label.text = "\n".join(lines)
 	if mission_type == "capture" and game_mode == "bots":
 		center_label.text += "\nЗАХВАТ ТОЧКИ B: %d%%" % int(capture_progress)
 	elif objective_progress > 0.0:
