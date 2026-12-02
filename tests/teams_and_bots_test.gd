@@ -17,7 +17,7 @@ func _run_test() -> void:
 	assert(ProjectSettings.get_setting("display/window/handheld/orientation") == 0)
 	assert(ProjectSettings.get_setting("display/window/stretch/aspect") == "ignore")
 	var mobile_controls: Control = game.get("mobile_controls")
-	assert(mobile_controls.get_child_count() == 2)
+	assert(mobile_controls.get_child_count() == 6, "Touch overlay, fire button and four action buttons expected")
 	var mobile_fire_button: Button = game.get("mobile_fire_button")
 	assert(mobile_fire_button.text == "СТРЕЛЯТЬ")
 	assert(mobile_controls.visible == game.call("_is_touch_platform"))
@@ -25,16 +25,25 @@ func _run_test() -> void:
 	var shop_layer: Control = game.get("shop_layer")
 	game.call("_toggle_shop")
 	assert(game.get("buy_open") and shop_layer.visible)
-	game.call("_buy_item", "pistol")
-	assert(game.get("money") == 300)
-	assert(game.get("weapon_damage") == 45)
+	assert(game.call("_is_touch_platform") == false or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Shop should show the cursor on desktop")
+	game.set("money", 10000)
+	game.call("_buy_item", "rifle")
+	assert(game.get("money") == 7300)
+	assert(game.get("current_weapon") == "rifle")
+	assert(game.get("owned_weapons").has("rifle"))
+	assert(game.get("weapon_damage") == 33)
 	game.call("_buy_item", "armor")
-	assert(game.get("armor") == 50, "Armor purchase should fail when funds are insufficient")
-	game.set("money", 1000)
-	game.call("_buy_item", "armor")
-	assert(game.get("money") == 350)
+	assert(game.get("money") == 6650)
 	assert(game.get("armor") == 100)
+	var loadouts: Dictionary = game.get("weapon_loadouts")
+	loadouts["rifle"]["reserve"] = 10
+	loadouts["pistol"]["reserve"] = 5
+	game.call("_buy_item", "ammo")
+	assert(game.get("money") == 6350)
+	game.call("_buy_item", "rifle")
+	assert(game.get("money") == 6350, "Buying an owned weapon should not charge again")
 	game.call("_close_shop")
+	assert(not game.get("buy_open") and not shop_layer.visible)
 	var sfx_streams: Dictionary = game.get("sfx_streams")
 	assert(sfx_streams.has("shoot") and sfx_streams.has("reload") and sfx_streams.has("explosion"))
 	var shoot_sound := sfx_streams["shoot"] as AudioStreamWAV
@@ -42,7 +51,6 @@ func _run_test() -> void:
 	var fabric_texture := game.get("soldier_fabric_texture") as Texture2D
 	assert(fabric_texture.get_width() == 128 and fabric_texture.get_height() == 128)
 	game.set("money", 800)
-	game.set("weapon_damage", 34)
 	game.set("armor", 50)
 	game.call("_show_bot_team_selection")
 	assert(game.get("bot_team_buttons").visible)
@@ -116,7 +124,7 @@ func _run_test() -> void:
 	game.call("_handle_mobile_touch", touch, Vector2(1280, 720))
 	touch.pressed = false
 	game.call("_handle_mobile_touch", touch, Vector2(1280, 720))
-	assert(game.get("ammo") == 19, "A right-side tap should fire once")
+	assert(game.get("ammo") == 29, "A right-side tap should fire once (rifle mag 30, fire cooldown blocks the instant second shot)")
 	var body_mesh: MeshInstance3D
 	for child in game.get("player").get_children():
 		if child is MeshInstance3D:
@@ -179,6 +187,17 @@ func _run_test() -> void:
 	game.call("_next_round")
 	assert(not game.get("game_over") and not game.get("result_layer").visible)
 	assert(game.get("round_number") == 2)
+
+	game.call("_set_mission", "capture")
+	game.call("_select_team", "T")
+	assert(game.get("mission_type") == "capture")
+	var capture_player: CharacterBody3D = game.get("player")
+	capture_player.global_position = Vector3(-15.0, 0.0, 0.0)
+	game.call("_update_capture", 0.1)
+	assert(game.get("capture_progress") > 0.0, "Standing on site B should raise capture progress")
+	game.set("capture_progress", 100.0)
+	game.call("_update_capture", 0.1)
+	assert(game.get("game_over"), "Full capture progress should end the round")
 
 	game.queue_free()
 	await process_frame
