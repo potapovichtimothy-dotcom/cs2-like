@@ -172,6 +172,10 @@ var network_spawn_position := Vector3.ZERO
 var spectate_index := 0
 var crosshair: Label
 var low_quality := false
+var sparks: Array[Dictionary] = []
+var hitmarker_timer := 0.0
+var scope_frame: Control
+var bob_time := 0.0
 
 const LOCAL_BODY_LAYER := 1 << 19
 
@@ -244,7 +248,7 @@ func _build_arena() -> void:
 	sun.light_energy = 1.35
 	sun.light_color = Color("#fff1d6")
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 45.0 if low_quality else 80.0
+	sun.directional_shadow_max_distance = 45.0 if low_quality else 100.0
 	add_child(sun)
 
 	var fill := DirectionalLight3D.new()
@@ -258,6 +262,23 @@ func _build_arena() -> void:
 	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), Color("#59666a"), true)
 	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), Color("#59666a"), true)
 	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), Color("#59666a"), true)
+	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), Color("#46545a"), false)
+	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), Color("#46545a"), false)
+	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), Color("#46545a"), false)
+	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), Color("#46545a"), false)
+	if not low_quality:
+		for hill_index in range(12):
+			var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
+			var hill_radius := 33.0 + float(hill_index % 3) * 2.5
+			var hill_position := Vector3(cos(hill_angle) * hill_radius, -1.5, sin(hill_angle) * hill_radius * 0.78)
+			_add_box(hill_position, Vector3(9.0 + float(hill_index % 4) * 2.0, 5.0 + float(hill_index % 3) * 1.6, 7.0 + float((hill_index + 1) % 3) * 2.0), Color("#42524a").darkened(float(hill_index % 4) * 0.06), false)
+		for site_light_position in [SITE_A, SITE_B]:
+			var site_light := OmniLight3D.new()
+			site_light.position = site_light_position + Vector3(0, 3.4, 0)
+			site_light.light_color = Color("#ffc98a")
+			site_light.light_energy = 1.1
+			site_light.omni_range = 9.0
+			add_child(site_light)
 
 	for x in range(-20, 22, 4):
 		for z in range(-14, 15, 4):
@@ -965,6 +986,29 @@ func _create_hud() -> void:
 	damage_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	damage_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(damage_flash)
+	scope_frame = Control.new()
+	scope_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scope_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scope_frame.visible = false
+	root.add_child(scope_frame)
+	var scope_color := Color(0.0, 0.0, 0.0, 0.94)
+	for bar in [
+		{"anchor": Rect2(0, 0, 1, 0.32)},
+		{"anchor": Rect2(0, 0.68, 1, 0.32)},
+		{"anchor": Rect2(0, 0.32, 0.18, 0.36)},
+		{"anchor": Rect2(0.82, 0.32, 0.18, 0.36)},
+	]:
+		var scope_bar := ColorRect.new()
+		scope_bar.color = scope_color
+		scope_bar.anchor_left = bar.anchor.position.x
+		scope_bar.anchor_top = bar.anchor.position.y
+		scope_bar.anchor_right = bar.anchor.position.x + bar.anchor.size.x
+		scope_bar.anchor_bottom = bar.anchor.position.y + bar.anchor.size.y
+		scope_bar.offset_left = 0
+		scope_bar.offset_top = 0
+		scope_bar.offset_right = 0
+		scope_bar.offset_bottom = 0
+		scope_frame.add_child(scope_bar)
 	_create_mobile_controls(root)
 	_create_shop_screen(root)
 	_create_result_screen(root)
@@ -1681,6 +1725,9 @@ func _process(delta: float) -> void:
 		_update_spectate()
 	_update_bots(delta)
 	_update_tracers(delta)
+	_update_sparks(delta)
+	if hitmarker_timer > 0.0:
+		hitmarker_timer -= delta
 	_update_objective(delta)
 	_update_capture(delta)
 	if muzzle_flash_timer > 0.0:
@@ -1753,6 +1800,9 @@ func _update_player(delta: float) -> void:
 	player.position.x = clampf(player.position.x, -21.2, 21.2)
 	player.position.z = clampf(player.position.z, -14.2, 14.2)
 	player.rotation.y = player_yaw
+	var bob_factor := minf(movement.length(), 1.0) if player.is_on_floor() else 0.0
+	bob_time += delta * 9.0 * bob_factor
+	camera.position.y = 1.55 + sin(bob_time) * 0.028 * bob_factor
 	if Input.is_action_pressed("shoot") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_shoot()
 	if Input.is_action_just_pressed("reload"):
@@ -1869,6 +1919,8 @@ func _shoot() -> void:
 			var target := _find_bot(hit.collider)
 			if not target.is_empty() and target.side != player_team:
 				_damage_bot(target, weapon_damage)
+				hitmarker_timer = 0.18
+				_add_spark(end)
 			elif game_mode == "network":
 				var remote_id := _find_remote_player(hit.collider)
 				if not remote_id.is_empty() and network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -1967,6 +2019,7 @@ func _bot_fire(bot: Dictionary, target_position: Vector3, target_bot: Dictionary
 	var end := origin + direction * bot_range
 	if not hit.is_empty():
 		end = hit.position
+		_add_spark(end)
 		if hit.collider == player and player_team != bot.side:
 			_damage_player(bot_damage)
 		elif not target_bot.is_empty() and hit.collider == target_bot.body:
@@ -2047,6 +2100,38 @@ func _living_count(team: Array[Dictionary]) -> int:
 		if bot.alive:
 			count += 1
 	return count
+
+func _add_spark(position: Vector3) -> void:
+	var spark := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.045
+	mesh.height = 0.09
+	spark.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#ffbe62")
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark.material_override = material
+	spark.position = position
+	add_child(spark)
+	sparks.append({
+		"node": spark,
+		"time": 0.14,
+		"velocity": Vector3(randf_range(-1.4, 1.4), randf_range(0.4, 2.2), randf_range(-1.4, 1.4))
+	})
+
+func _update_sparks(delta: float) -> void:
+	for index in range(sparks.size() - 1, -1, -1):
+		var spark: Dictionary = sparks[index]
+		spark.time -= delta
+		var node: MeshInstance3D = spark.node
+		if spark.time <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			sparks.remove_at(index)
+			continue
+		node.position += spark.velocity * delta
+		spark.velocity.y -= 9.0 * delta
+		node.scale = Vector3.ONE * maxf(spark.time / 0.14, 0.05)
 
 func _add_tracer(start: Vector3, finish: Vector3, color: Color) -> void:
 	var length := start.distance_to(finish)
@@ -2274,6 +2359,10 @@ func _update_hud() -> void:
 	center_label.text = status_message if message_timer > 0.0 or game_over or player_health <= 0 else ""
 	if is_instance_valid(crosshair):
 		crosshair.visible = player_health > 0 and not buy_open and not game_over
+		crosshair.text = "✕" if hitmarker_timer > 0.0 else "+"
+		crosshair.add_theme_color_override("font_color", Color("#ff5f4a") if hitmarker_timer > 0.0 else Color(0.96, 0.97, 0.95, 0.9))
+	if is_instance_valid(scope_frame):
+		scope_frame.visible = current_weapon == "sniper" and player_health > 0 and not buy_open and not game_over
 	if device_kind == "controller":
 		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   START — дальше" % device_name
 	else:
