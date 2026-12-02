@@ -531,6 +531,7 @@ func _create_menu() -> void:
 	update_button.pressed.connect(_on_update_button_pressed)
 	menu_column.add_child(update_button)
 	_connect_button_sounds(menu_layer)
+	_focus_first_button(menu_layer)
 	_layout_menu()
 	_show_mode_selection()
 
@@ -1093,6 +1094,15 @@ func _create_result_screen(root: Control) -> void:
 func _connect_button_sound(button: Button) -> void:
 	button.pressed.connect(_play_sfx.bind("ui"))
 
+func _focus_first_button(node: Node) -> bool:
+	for child in node.get_children():
+		if child is Button and child.visible:
+			child.grab_focus()
+			return true
+		if _focus_first_button(child):
+			return true
+	return false
+
 func _connect_button_sounds(node: Node) -> void:
 	for child in node.get_children():
 		if child is Button:
@@ -1177,6 +1187,7 @@ func _toggle_shop() -> void:
 	if buy_open:
 		shop_status.text = "Баланс: $%d  •  B / Esc закрыть" % money
 		_reset_mobile_touches()
+		_focus_first_button(shop_layer)
 		_play_sfx("ui")
 	_update_cursor_mode()
 
@@ -1284,6 +1295,7 @@ func _show_result_screen(won: bool) -> void:
 	result_subtitle.text = "РАУНД %02d  •  %s" % [round_number, TEAM_NAMES[player_team]]
 	result_stats.text = "Здоровье: %d    Броня: %d    Баланс: $%d" % [player_health, armor, money]
 	result_layer.visible = true
+	_focus_first_button(result_layer)
 	_play_sfx("win" if won else "ui")
 
 func _next_round() -> void:
@@ -1683,15 +1695,18 @@ func _detect_device() -> void:
 		device_kind = "keyboard"
 		return
 	var name := Input.get_joy_name(pads[0]).to_lower()
-	if "dual sense" in name or "dualsense" in name:
-		device_name = "DUALSENSE"
-	elif "dualshock" in name or "wireless controller" in name:
-		device_name = "DUALSHOCK"
-	elif "xbox" in name or "xinput" in name:
-		device_name = "XBOX CONTROLLER"
+	if "dual sense" in name or "dualsense" in name or "playstation 5" in name:
+		device_name = "DUALSENSE (PS5)"
+		device_kind = "controller"
+	elif "dualshock" in name or "duala shock" in name or "playstation" in name or "sony" in name:
+		device_name = "DUALSHOCK (PS)"
+		device_kind = "controller"
+	elif "xbox" in name or "xinput" in name or "controller" in name or "gamepad" in name:
+		device_name = "XBOX"
+		device_kind = "controller"
 	else:
 		device_name = Input.get_joy_name(pads[0]).to_upper()
-	device_kind = "controller"
+		device_kind = "controller"
 
 func _update_player(delta: float) -> void:
 	var movement := Vector2.ZERO
@@ -1711,6 +1726,8 @@ func _update_player(delta: float) -> void:
 		camera.rotation.x = player_pitch
 		if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.45:
 			_shoot()
+		if Input.is_joy_button_pressed(pad, JOY_BUTTON_A):
+			mobile_jump_queued = true
 	if movement.length() > 1.0:
 		movement = movement.normalized()
 	var forward := Vector3(-sin(player_yaw), 0, -cos(player_yaw))
@@ -2078,6 +2095,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look(event.relative)
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_X:
+				_reload()
+			JOY_BUTTON_Y:
+				_toggle_shop()
+			JOY_BUTTON_LEFT_SHOULDER:
+				_cycle_weapon(-1)
+			JOY_BUTTON_RIGHT_SHOULDER:
+				_cycle_weapon(1)
+			JOY_BUTTON_START:
+				if game_over:
+					_next_round()
+			JOY_BUTTON_RIGHT_STICK:
+				mobile_jump_queued = true
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE and game_over:
 			_return_to_menu()
@@ -2232,6 +2264,10 @@ func _update_hud() -> void:
 	center_label.text = status_message if message_timer > 0.0 or game_over or player_health <= 0 else ""
 	if is_instance_valid(crosshair):
 		crosshair.visible = player_health > 0 and not buy_open and not game_over
+	if device_kind == "controller":
+		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   START — дальше" % device_name
+	else:
+		controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   R — перезарядка   B — магазин   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   колесо — смена"
 	if mission_type == "capture" and game_mode == "bots":
 		center_label.text += "\nЗАХВАТ ТОЧКИ B: %d%%" % int(capture_progress)
 	elif objective_progress > 0.0:
