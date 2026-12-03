@@ -35,7 +35,9 @@
 
 В папке `server/` находится Python WebSocket-сервер для комнат до 10 игроков. Для быстрого размещения:
 
-1. Создайте Web Service из этого репозитория в Render; `render.yaml` задаёт команду запуска и health check.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/potapovichtimothy-dotcom/cs2-like)
+
+1. Нажмите кнопку выше (потребуется бесплатный аккаунт Render через GitHub) или создайте Web Service (Blueprint) из этого репозитория вручную; `render.yaml` задаёт команду запуска и health check.
 2. После успешного деплоя скопируйте адрес сервиса, например `wss://strikezone-server.onrender.com`.
 3. В сетевом меню введите этот адрес, код комнаты и имя. Всем участникам нужно использовать один адрес и один код.
 
