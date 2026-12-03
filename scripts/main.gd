@@ -252,6 +252,11 @@ var scoreboard_label: Label
 var scoreboard_panel: PanelContainer
 var scoreboard_visible := false
 var ads_held := false
+var fp_body: Node3D
+var step_timer := 0.0
+var step_side := 1.0
+var capture_tick_timer := 0.0
+var prev_ads_active := false
 var ads_active := false
 var spectate_name := ""
 var hitmarker_timer := 0.0
@@ -1493,7 +1498,7 @@ func _connect_button_sounds(node: Node) -> void:
 		_connect_button_sounds(child)
 
 func _setup_audio() -> void:
-	for kind in ["shoot", "reload", "hit", "bomb_arm", "bomb_defuse", "explosion", "ui", "win"]:
+	for kind in ["shoot", "reload", "hit", "bomb_arm", "bomb_defuse", "explosion", "ui", "win", "step", "dry", "throw", "cap", "hurt", "scope"]:
 		sfx_streams[kind] = _make_sfx_stream(kind)
 	for _index in range(8):
 		var player_node := AudioStreamPlayer.new()
@@ -1511,6 +1516,12 @@ func _make_sfx_stream(kind: String) -> AudioStreamWAV:
 		"bomb_arm", "bomb_defuse": duration = 0.48
 		"explosion": duration = 0.85
 		"win": duration = 0.7
+		"step": duration = 0.11
+		"dry": duration = 0.06
+		"throw": duration = 0.38
+		"cap": duration = 0.09
+		"hurt": duration = 0.28
+		"scope": duration = 0.22
 	var sample_count := int(sample_rate * duration)
 	var data := PackedByteArray()
 	data.resize(sample_count * 2)
@@ -1536,6 +1547,20 @@ func _make_sfx_stream(kind: String) -> AudioStreamWAV:
 				sample = (random.randf_range(-1.0, 1.0) * 0.78 + sin(TAU * 48.0 * time) * 0.22) * exp(-time * 4.5)
 			"win":
 				sample = (sin(TAU * 523.25 * time) + sin(TAU * 659.25 * time) * 0.7 + sin(TAU * 783.99 * time) * 0.45) * exp(-time * 3.2) * 0.25
+			"step":
+				sample = (random.randf_range(-1.0, 1.0) * 0.5 + sin(TAU * 82.0 * time) * 0.5) * exp(-time * 26.0)
+			"dry":
+				sample = (random.randf_range(-1.0, 1.0) * 0.8 + sin(TAU * 1450.0 * time) * 0.2) * exp(-time * 90.0)
+			"throw":
+				var whoosh := sin(PI * clampf(time / 0.38, 0.0, 1.0))
+				sample = random.randf_range(-1.0, 1.0) * whoosh * 0.5
+			"cap":
+				sample = sin(TAU * 920.0 * time) * exp(-time * 30.0) * 0.6
+			"hurt":
+				sample = (random.randf_range(-1.0, 1.0) * 0.55 + sin(TAU * 140.0 * time) * 0.45) * exp(-time * 11.0)
+			"scope":
+				var beep := 1.0 if (time > 0.05 and time < 0.1) or (time > 0.14 and time < 0.19) else 0.0
+				sample = (sin(TAU * 1150.0 * time) * 0.5 + sin(TAU * 760.0 * time) * 0.3) * beep
 			_:
 				sample = sin(TAU * 740.0 * time) * exp(-time * 17.0)
 		var pcm := int(clampf(sample, -1.0, 1.0) * 24000.0) & 0xFFFF
@@ -1548,12 +1573,13 @@ func _make_sfx_stream(kind: String) -> AudioStreamWAV:
 	stream.data = data
 	return stream
 
-func _play_sfx(kind: String) -> void:
+func _play_sfx(kind: String, pitch: float = 1.0) -> void:
 	if DisplayServer.get_name() == "headless" or not sfx_streams.has(kind) or sfx_players.is_empty():
 		return
 	var player_node := sfx_players[sfx_player_index]
 	sfx_player_index = (sfx_player_index + 1) % sfx_players.size()
 	player_node.stream = sfx_streams[kind]
+	player_node.pitch_scale = pitch * randf_range(0.96, 1.04)
 	player_node.play()
 
 func _update_cursor_mode() -> void:
@@ -2062,51 +2088,64 @@ func _surface_texture(kind: String, tint: Color) -> Texture2D:
 	var cache_key := kind + ":" + tint.to_html()
 	if surface_textures.has(cache_key):
 		return surface_textures[cache_key]
-	var size := 128
+	var size := 256
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
 	noise.seed = hash(kind)
-	noise.frequency = 0.07
-	noise.fractal_octaves = 4
+	noise.frequency = 0.045
+	noise.fractal_octaves = 5
 	var noise2 := FastNoiseLite.new()
 	noise2.seed = hash(kind) + 7919
-	noise2.frequency = 0.16
-	noise2.fractal_octaves = 2
+	noise2.frequency = 0.11
+	noise2.fractal_octaves = 3
+	var noise3 := FastNoiseLite.new()
+	noise3.seed = hash(kind) + 104729
+	noise3.frequency = 0.42
+	noise3.fractal_octaves = 2
 	for y in range(size):
 		for x in range(size):
 			var n := noise.get_noise_2d(float(x), float(y))
 			var n2 := noise2.get_noise_2d(float(x), float(y))
-			var shade := clampf(0.74 + n * 0.26 + n2 * 0.09, 0.4, 1.15)
+			var n3 := noise3.get_noise_2d(float(x), float(y))
+			var shade := clampf(0.78 + n * 0.2 + n2 * 0.07 + n3 * 0.06, 0.35, 1.18)
 			var pixel := Color(tint.r * shade, tint.g * shade, tint.b * shade)
 			match kind:
 				"concrete":
-					if x % 32 == 0 or y % 32 == 0:
-						pixel = pixel.darkened(0.16)
-					elif n2 > 0.5:
-						pixel = pixel.darkened(0.1)
+					if x % 64 == 0 or y % 64 == 0:
+						pixel = pixel.darkened(0.18)
+					elif n < -0.28:
+						pixel = pixel.darkened(0.14)
+					elif n2 > 0.42:
+						pixel = pixel.darkened(0.09)
+					if n3 > 0.62:
+						pixel = pixel.lightened(0.06)
 				"metal":
-					if y % 4 == 0:
-						pixel = pixel.darkened(0.07 + maxf(n2, 0.0) * 0.1)
-					if x < 2 or y < 2:
-						pixel = pixel.darkened(0.3)
+					if y % 3 == 0:
+						pixel = pixel.darkened(0.06 + maxf(n2, 0.0) * 0.1)
+					if x < 3 or y < 3 or x > size - 4 or y > size - 4:
+						pixel = pixel.darkened(0.32)
+					elif n3 > 0.66:
+						pixel = pixel.lightened(0.1)
 				"wood":
-					if x % 32 == 0:
-						pixel = pixel.darkened(0.38)
+					if x % 48 == 0:
+						pixel = pixel.darkened(0.4)
 					else:
-						var grain := 0.9 + n2 * 0.22
-						pixel = Color(pixel.r * grain, pixel.g * grain * 0.96, pixel.b * grain * 0.88)
+						var grain := 0.88 + n2 * 0.24
+						pixel = Color(pixel.r * grain, pixel.g * grain * 0.95, pixel.b * grain * 0.86)
 				"sandbag":
-					if (x + y) % 16 < 3 or (x - y + 256) % 16 < 3:
-						pixel = pixel.darkened(0.2)
-					elif n2 > 0.45:
-						pixel = pixel.lightened(0.08)
+					if (x + y) % 24 < 4 or (x - y + 512) % 24 < 4:
+						pixel = pixel.darkened(0.22)
+					elif n2 > 0.4:
+						pixel = pixel.lightened(0.07)
 				_:
 					if kind.begins_with("camo"):
-						var blob := noise.get_noise_2d(float(x) * 0.55 + 40.0, float(y) * 0.55)
-						if blob > 0.3:
-							pixel = pixel.lightened(0.16)
-						elif blob < -0.32:
-							pixel = pixel.darkened(0.24)
+						var blob := noise.get_noise_2d(float(x) * 0.4 + 40.0, float(y) * 0.4)
+						if blob > 0.22:
+							pixel = pixel.lightened(0.18)
+						elif blob < -0.3:
+							pixel = pixel.darkened(0.26)
+						if (x + y) % 5 == 0:
+							pixel = pixel.darkened(0.05)
 			image.set_pixel(x, y, pixel)
 	var texture := ImageTexture.create_from_image(image)
 	surface_textures[cache_key] = texture
@@ -2194,6 +2233,39 @@ func _rebuild_viewmodel() -> void:
 		muzzle_light.light_energy = 0.0
 		muzzle_light.omni_range = 4.0
 		viewmodel.add_child(muzzle_light)
+	var sleeve := _make_soldier_material(TEAM_COLORS[player_team], 0.9)
+	sleeve.albedo_texture = _surface_texture("camo", TEAM_COLORS[player_team])
+	sleeve.albedo_color = Color.WHITE
+	sleeve.uv1_scale = Vector3(3, 3, 3)
+	var glove_mat := _make_soldier_material(Color("#1d2124"), 0.6, 0.1)
+	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0.15, -0.14, -0.12), sleeve, Vector3(0.1, 0.1, 0.52), Vector3(-0.32, 0, -0.12))
+	_add_actor_part(viewmodel, SphereMesh.new(), Vector3(0.05, -0.03, -0.33), glove_mat, Vector3(0.09, 0.07, 0.11))
+	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(-0.14, -0.19, -0.3), sleeve, Vector3(0.095, 0.095, 0.46), Vector3(-0.5, 0, 0.15))
+	_add_actor_part(viewmodel, SphereMesh.new(), Vector3(-0.05, -0.05, -0.5), glove_mat, Vector3(0.085, 0.065, 0.1))
+	_build_fp_body(camera)
+
+func _build_fp_body(parent: Node3D) -> void:
+	var existing_body := parent.get_node_or_null("FPBody")
+	if existing_body:
+		existing_body.queue_free()
+	fp_body = Node3D.new()
+	fp_body.name = "FPBody"
+	fp_body.visible = false
+	var fabric := _make_soldier_material(TEAM_COLORS[player_team], 0.92)
+	fabric.albedo_texture = _surface_texture("camo", TEAM_COLORS[player_team])
+	fabric.albedo_color = Color.WHITE
+	fabric.uv1_scale = Vector3(3, 3, 3)
+	var armor_mat := _make_soldier_material(TEAM_COLORS[player_team].darkened(0.3), 0.75)
+	armor_mat.albedo_texture = _surface_texture("camo", TEAM_COLORS[player_team].darkened(0.3))
+	armor_mat.albedo_color = Color.WHITE
+	var dark_mat := _make_soldier_material(Color("#1c2126"), 0.7)
+	_add_actor_part(fp_body, CapsuleMesh.new(), Vector3(0, -0.36, -0.02), fabric, Vector3(0.36, 0.4, 0.32))
+	_add_actor_part(fp_body, BoxMesh.new(), Vector3(0, -0.3, -0.06), armor_mat, Vector3(0.52, 0.34, 0.3))
+	_add_actor_part(fp_body, BoxMesh.new(), Vector3(0, -0.68, 0.0), dark_mat, Vector3(0.44, 0.16, 0.3))
+	for side in [-1.0, 1.0]:
+		_add_actor_part(fp_body, CapsuleMesh.new(), Vector3(side * 0.18, -1.02, 0.03), fabric, Vector3(0.17, 0.38, 0.19))
+		_add_actor_part(fp_body, BoxMesh.new(), Vector3(side * 0.18, -1.38, -0.06), dark_mat, Vector3(0.19, 0.13, 0.32))
+	parent.add_child(fp_body)
 
 func _show_muzzle_flash() -> void:
 	if is_instance_valid(muzzle_flash):
@@ -2358,8 +2430,21 @@ func _update_player(delta: float) -> void:
 	var bob_factor := minf(movement.length(), 1.0) if player.is_on_floor() else 0.0
 	bob_time += delta * 9.0 * bob_factor
 	camera.position.y = 1.55 + sin(bob_time) * 0.028 * bob_factor
+	if is_instance_valid(fp_body):
+		fp_body.visible = player_pitch < -0.55 and bob_factor > 0.05 and player_health > 0
+	if bob_factor > 0.1:
+		step_timer -= delta
+		if step_timer <= 0.0:
+			step_timer = 0.37
+			step_side = -step_side
+			_play_sfx("step", 0.9 if step_side > 0.0 else 1.1)
+	else:
+		step_timer = minf(step_timer, 0.12)
 	var target_fov := base_fov * (0.42 if current_weapon == "sniper" and ads_active else (0.55 if ads_active else 1.0))
 	camera.fov = lerpf(camera.fov, target_fov, minf(delta * 10.0, 1.0))
+	if ads_active and not prev_ads_active and current_weapon == "sniper":
+		_play_sfx("scope")
+	prev_ads_active = ads_active
 	if Input.is_action_pressed("shoot") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_shoot()
 	if Input.is_action_just_pressed("reload"):
@@ -2434,6 +2519,10 @@ func _update_capture(delta: float) -> void:
 			ct_inside += 1
 	if t_inside > 0:
 		capture_progress += delta / CAPTURE_TIME * 100.0 * (0.35 if ct_inside > 0 else 1.0)
+		capture_tick_timer -= delta
+		if capture_tick_timer <= 0.0:
+			capture_tick_timer = 0.16
+			_play_sfx("cap")
 	elif ct_inside > 0:
 		capture_progress -= delta / CAPTURE_TIME * 70.0
 	else:
@@ -2450,7 +2539,14 @@ func _flat_distance(first: Vector3, second: Vector3) -> float:
 	return a.distance_to(b)
 
 func _shoot() -> void:
-	if player_health <= 0 or fire_cooldown > 0.0 or reload_time > 0.0 or ammo <= 0:
+	if player_health <= 0 or game_over:
+		return
+	if ammo <= 0:
+		if reload_time <= 0.0 and fire_cooldown <= 0.0:
+			fire_cooldown = 0.3
+			_play_sfx("dry")
+		return
+	if fire_cooldown > 0.0 or reload_time > 0.0:
 		return
 	var weapon: Dictionary = WEAPONS[current_weapon]
 	fire_cooldown = float(weapon.cooldown)
@@ -2600,7 +2696,7 @@ func _damage_player(amount: int) -> void:
 	var absorbed: int = mini(armor, amount / 2)
 	armor -= absorbed
 	player_health -= amount - absorbed
-	_play_sfx("hit")
+	_play_sfx("hurt")
 	if is_instance_valid(damage_flash):
 		damage_flash.color.a = 0.38
 	if player_health <= 0:
@@ -2760,7 +2856,7 @@ func _throw_grenade() -> void:
 	message_timer = 1.2
 	if _is_touch_platform():
 		_cycle_grenade_type()
-	_play_sfx("ui")
+	_play_sfx("throw")
 
 func _update_projectiles(delta: float) -> void:
 	for index in range(projectiles.size() - 1, -1, -1):
