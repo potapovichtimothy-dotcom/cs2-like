@@ -64,6 +64,20 @@ const WEAPONS := {
 	"sniper": {"name": "СВД", "damage": 115, "cooldown": 1.45, "mag": 5, "reserve": 15, "reload": 3.1, "pellets": 1, "spread": 0.001, "range": 170.0, "price": 4750, "auto": false, "kick": 0.032, "color": Color("#2e3a46")},
 }
 const SHOP_WEAPONS := ["smg", "shotgun", "rifle", "sniper"]
+const WEAPON_GLB := {
+	"pistol": {"scale": 0.8, "pos": Vector3(0.02, -0.05, -0.2), "mz": -0.3},
+	"smg": {"scale": 0.65, "pos": Vector3(0.0, -0.02, -0.28), "mz": -0.55},
+	"shotgun": {"scale": 0.55, "pos": Vector3(0.0, -0.02, -0.25), "mz": -0.55},
+	"rifle": {"scale": 0.6, "pos": Vector3(0.0, -0.02, -0.17), "mz": -0.5},
+	"sniper": {"scale": 0.5, "pos": Vector3(0.0, -0.02, -0.225), "mz": -0.55},
+}
+const WEAPON_3P := {
+	"pistol": [0.45, Vector3(0.23, 1.0, -0.25)],
+	"smg": [0.5, Vector3(0.23, 1.02, -0.35)],
+	"shotgun": [0.5, Vector3(0.23, 1.02, -0.4)],
+	"rifle": [0.6, Vector3(0.23, 1.02, -0.4)],
+	"sniper": [0.45, Vector3(0.23, 1.05, -0.45)],
+}
 const MATCH_TARGET := 13
 const QUALITY_LEVELS := {"auto": "АВТО", "low": "НИЗКОЕ", "medium": "СРЕДНЕЕ", "high": "ВЫСОКОЕ"}
 const GRENADE_TYPES := {
@@ -2010,6 +2024,15 @@ func _add_actor_weapon(actor: Node3D, weapon_id: String, dark_material: Material
 	weapon_color.albedo_texture = _surface_texture("metal", weapon.color)
 	weapon_color.albedo_color = Color.WHITE
 	weapon_color.uv1_scale = Vector3(3, 1, 3)
+	var actor_model: Array = WEAPON_3P.get(weapon_id, [])
+	var actor_glb := "res://assets/models/%s.glb" % weapon_id
+	if not actor_model.is_empty() and ResourceLoader.exists(actor_glb):
+		var weapon_scene := load(actor_glb) as PackedScene
+		var model := weapon_scene.instantiate()
+		model.position = actor_model[1]
+		model.scale = Vector3.ONE * actor_model[0]
+		actor.add_child(model)
+		return
 	match weapon_id:
 		"pistol":
 			_add_actor_part(actor, BoxMesh.new(), Vector3(0.23, 1.05, -0.3), dark_material, Vector3(0.07, 0.09, 0.2))
@@ -2135,11 +2158,22 @@ func _rebuild_viewmodel() -> void:
 		"shotgun": length = 0.5
 		"sniper": length = 0.72
 		_: length = 0.48
-	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0, 0.1), grip, Vector3(0.08, 0.1, 0.26))
-	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0.045, -length * 0.35), body_mat, Vector3(0.045, 0.05, length))
-	_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, -0.02, 0.26), grip, Vector3(0.07, 0.11, 0.1))
-	if current_weapon == "sniper":
-		_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0.095, -length * 0.3), grip, Vector3(0.04, 0.04, 0.16))
+	var model_info: Dictionary = WEAPON_GLB.get(current_weapon, {})
+	var glb_path := "res://assets/models/%s.glb" % current_weapon
+	var flash_z := -length - 0.06
+	if not model_info.is_empty() and ResourceLoader.exists(glb_path):
+		var weapon_scene := load(glb_path) as PackedScene
+		var model := weapon_scene.instantiate()
+		model.position = model_info.pos
+		model.scale = Vector3.ONE * model_info.scale
+		viewmodel.add_child(model)
+		flash_z = model_info.mz - 0.05
+	else:
+		_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0, 0.1), grip, Vector3(0.08, 0.1, 0.26))
+		_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0.045, -length * 0.35), body_mat, Vector3(0.045, 0.05, length))
+		_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, -0.02, 0.26), grip, Vector3(0.07, 0.11, 0.1))
+		if current_weapon == "sniper":
+			_add_actor_part(viewmodel, BoxMesh.new(), Vector3(0, 0.095, -length * 0.3), grip, Vector3(0.04, 0.04, 0.16))
 	muzzle_flash = MeshInstance3D.new()
 	var flash_mesh := SphereMesh.new()
 	flash_mesh.radius = 0.05
@@ -2150,12 +2184,12 @@ func _rebuild_viewmodel() -> void:
 	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	muzzle_flash.material_override = flash_material
-	muzzle_flash.position = Vector3(0, 0.02, -length - 0.06)
+	muzzle_flash.position = Vector3(0, 0.02, flash_z)
 	muzzle_flash.visible = false
 	viewmodel.add_child(muzzle_flash)
 	if not low_quality:
 		muzzle_light = OmniLight3D.new()
-		muzzle_light.position = Vector3(0, 0.05, -length - 0.1)
+		muzzle_light.position = Vector3(0, 0.05, flash_z - 0.04)
 		muzzle_light.light_color = Color("#ffc46b")
 		muzzle_light.light_energy = 0.0
 		muzzle_light.omni_range = 4.0
