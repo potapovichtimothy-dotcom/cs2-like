@@ -143,6 +143,10 @@ var objective_progress := 0.0
 var game_over := false
 var menu_open := true
 var buy_open := false
+var pause_open := false
+var pause_layer: Control
+var pause_quality_buttons := {}
+var hud_menu_button: Button
 var device_name := "Клавиатура + мышь"
 var device_kind := "keyboard"
 var status_message := "ВЫБЕРИТЕ СТОРОНУ"
@@ -785,6 +789,9 @@ func _refresh_quality_buttons() -> void:
 	for kind in quality_buttons:
 		var button: Button = quality_buttons[kind]
 		button.disabled = kind == quality
+	for kind in pause_quality_buttons:
+		var pause_button: Button = pause_quality_buttons[kind]
+		pause_button.disabled = kind == quality
 
 func _set_map(map_id: String) -> void:
 	if not MAPS.has(map_id):
@@ -1203,9 +1210,32 @@ func _create_hud() -> void:
 	scoreboard_label.add_theme_font_size_override("font_size", 16)
 	scoreboard_label.add_theme_color_override("font_color", Color("#e8eef0"))
 	board.add_child(scoreboard_label)
+	hud_menu_button = Button.new()
+	hud_menu_button.text = "МЕНЮ"
+	hud_menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	hud_menu_button.offset_left = -140
+	hud_menu_button.offset_top = 10
+	hud_menu_button.offset_right = -12
+	hud_menu_button.offset_bottom = 50
+	hud_menu_button.add_theme_font_size_override("font_size", 15)
+	hud_menu_button.add_theme_color_override("font_color", Color("#f4f5f6"))
+	var hud_menu_style := StyleBoxFlat.new()
+	hud_menu_style.bg_color = Color(0.05, 0.09, 0.12, 0.6)
+	hud_menu_style.border_color = Color("#5d8791")
+	hud_menu_style.set_border_width_all(2)
+	hud_menu_style.set_corner_radius_all(10)
+	hud_menu_style.set_content_margin_all(8)
+	hud_menu_button.add_theme_stylebox_override("normal", hud_menu_style)
+	hud_menu_button.add_theme_stylebox_override("hover", hud_menu_style)
+	hud_menu_button.add_theme_stylebox_override("pressed", hud_menu_style)
+	hud_menu_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	hud_menu_button.pressed.connect(_open_pause)
+	hud_menu_button.visible = false
+	root.add_child(hud_menu_button)
 	_create_mobile_controls(root)
 	_create_shop_screen(root)
 	_create_result_screen(root)
+	_create_pause_screen(root)
 
 func _create_shop_screen(root: Control) -> void:
 	shop_layer = Control.new()
@@ -1356,6 +1386,71 @@ func _create_result_screen(root: Control) -> void:
 	_connect_button_sound(menu_button)
 	content.add_child(menu_button)
 
+func _create_pause_screen(root: Control) -> void:
+	pause_layer = Control.new()
+	pause_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_layer.visible = false
+	pause_layer.theme = menu_panel.theme
+	root.add_child(pause_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.02, 0.035, 0.05, 0.9)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_layer.add_child(backdrop)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 48
+	content.offset_right = -48
+	content.offset_top = 40
+	content.offset_bottom = -40
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 12)
+	pause_layer.add_child(content)
+	var title := Label.new()
+	title.text = "ПАУЗА"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", Color("#f0c75e"))
+	content.add_child(title)
+	var resume_button := Button.new()
+	resume_button.text = "ПРОДОЛЖИТЬ"
+	resume_button.custom_minimum_size = Vector2(0, 54)
+	resume_button.pressed.connect(_close_pause)
+	_connect_button_sound(resume_button)
+	content.add_child(resume_button)
+	var graphics_label := Label.new()
+	graphics_label.text = "ГРАФИКА"
+	graphics_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_label.add_theme_color_override("font_color", Color("#a9bac5"))
+	content.add_child(graphics_label)
+	var graphics_row := HBoxContainer.new()
+	graphics_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	graphics_row.add_theme_constant_override("separation", 10)
+	content.add_child(graphics_row)
+	for quality_kind in QUALITY_LEVELS:
+		var quality_button := Button.new()
+		quality_button.text = QUALITY_LEVELS[quality_kind]
+		quality_button.custom_minimum_size = Vector2(0, 46)
+		quality_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quality_button.pressed.connect(_set_quality.bind(quality_kind))
+		_connect_button_sound(quality_button)
+		graphics_row.add_child(quality_button)
+		pause_quality_buttons[quality_kind] = quality_button
+	var menu_button := Button.new()
+	menu_button.text = "В ГЛАВНОЕ МЕНЮ"
+	menu_button.custom_minimum_size = Vector2(0, 52)
+	menu_button.pressed.connect(_return_to_menu)
+	_connect_button_sound(menu_button)
+	content.add_child(menu_button)
+	var quit_button := Button.new()
+	quit_button.text = "ВЫЙТИ ИЗ ИГРЫ"
+	quit_button.custom_minimum_size = Vector2(0, 52)
+	quit_button.pressed.connect(get_tree().quit)
+	_connect_button_sound(quit_button)
+	content.add_child(quit_button)
+	_refresh_quality_buttons()
+
 func _connect_button_sound(button: Button) -> void:
 	button.pressed.connect(_play_sfx.bind("ui"))
 
@@ -1439,7 +1534,7 @@ func _play_sfx(kind: String) -> void:
 	player_node.play()
 
 func _update_cursor_mode() -> void:
-	if _is_touch_platform() or menu_open or buy_open or game_over:
+	if _is_touch_platform() or menu_open or buy_open or game_over or pause_open:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -1460,6 +1555,21 @@ func _toggle_shop() -> void:
 func _close_shop() -> void:
 	buy_open = false
 	shop_layer.visible = false
+	_update_cursor_mode()
+
+func _open_pause() -> void:
+	if menu_open or game_over or pause_open:
+		return
+	pause_open = true
+	pause_layer.visible = true
+	_reset_mobile_touches()
+	_focus_first_button(pause_layer)
+	_play_sfx("ui")
+	_update_cursor_mode()
+
+func _close_pause() -> void:
+	pause_open = false
+	pause_layer.visible = false
 	_update_cursor_mode()
 
 func _refresh_shop() -> void:
@@ -1641,6 +1751,9 @@ func _return_to_menu() -> void:
 	menu_open = true
 	game_over = false
 	buy_open = false
+	pause_open = false
+	if is_instance_valid(pause_layer):
+		pause_layer.visible = false
 	result_layer.visible = false
 	shop_layer.visible = false
 	score_t = 0
@@ -1691,8 +1804,8 @@ func _create_mobile_controls(root: Control) -> void:
 	mobile_fire_button.visible = _is_touch_platform()
 	mobile_controls.add_child(mobile_fire_button)
 	_add_mobile_button("ПЕРЕЗАРЯДКА", Control.PRESET_BOTTOM_RIGHT, Rect2(-196, -196, 96, 52), _reload)
-	_add_mobile_button("ОРУЖИЕ", Control.PRESET_TOP_RIGHT, Rect2(-150, 18, 126, 46), func() -> void: _cycle_weapon(1))
-	_add_mobile_button("ГРАНАТА", Control.PRESET_TOP_RIGHT, Rect2(-150, 72, 126, 46), _throw_grenade)
+	_add_mobile_button("ОРУЖИЕ", Control.PRESET_TOP_RIGHT, Rect2(-150, 128, 126, 46), func() -> void: _cycle_weapon(1))
+	_add_mobile_button("ГРАНАТА", Control.PRESET_TOP_RIGHT, Rect2(-150, 182, 126, 46), _throw_grenade)
 	_add_mobile_button("ПРЫЖОК", Control.PRESET_BOTTOM_LEFT, Rect2(24, -104, 96, 56), func() -> void: mobile_jump_queued = true)
 	var action_button := _add_mobile_button("ДЕЙСТВИЕ", Control.PRESET_BOTTOM_RIGHT, Rect2(-330, -100, 124, 60), Callable())
 	action_button.button_down.connect(func() -> void: mobile_objective_hold = true)
@@ -1753,6 +1866,9 @@ func _start_round() -> void:
 	capture_progress = 0.0
 	game_over = false
 	buy_open = false
+	pause_open = false
+	if is_instance_valid(pause_layer):
+		pause_layer.visible = false
 	owned_weapons = ["pistol"]
 	current_weapon = "pistol"
 	weapon_loadouts.clear()
@@ -2028,6 +2144,9 @@ func _process(delta: float) -> void:
 		_update_hud()
 		return
 	if buy_open:
+		_update_hud()
+		return
+	if pause_open:
 		_update_hud()
 		return
 	if mobile_fire_touch != -1 and player_health > 0:
@@ -2676,6 +2795,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.keycode == KEY_ESCAPE or event.keycode == KEY_B:
 				_close_shop()
 		return
+	if pause_open:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			_close_pause()
+		elif event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START:
+			_close_pause()
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look(event.relative)
 	elif event is InputEventJoypadButton and event.pressed:
@@ -2691,6 +2816,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_START:
 				if game_over:
 					_next_round()
+				else:
+					_open_pause()
 			JOY_BUTTON_RIGHT_STICK:
 				mobile_jump_queued = true
 			JOY_BUTTON_DPAD_RIGHT:
@@ -2704,7 +2831,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE and game_over:
 			_return_to_menu()
 		elif event.keycode == KEY_ESCAPE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_open_pause()
 		elif event.keycode == KEY_ENTER and game_over:
 			_next_round()
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_5 and not game_over:
@@ -2742,7 +2869,7 @@ func _exit_tree() -> void:
 		network_peer.close()
 
 func _input(event: InputEvent) -> void:
-	if not _is_touch_platform() or menu_open or game_over or buy_open:
+	if not _is_touch_platform() or menu_open or game_over or buy_open or pause_open:
 		return
 	_handle_mobile_touch(event, get_viewport().get_visible_rect().size)
 
@@ -2886,6 +3013,8 @@ func _update_hud() -> void:
 		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % device_name
 	else:
 		controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   ПКМ — прицел   R — перезарядка   B — магазин   G — граната   T — тип   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   TAB — счёт"
+	if is_instance_valid(hud_menu_button):
+		hud_menu_button.visible = not menu_open and not game_over and not buy_open
 	if is_instance_valid(scoreboard_panel):
 		scoreboard_panel.visible = scoreboard_visible and not menu_open and not buy_open
 		if scoreboard_panel.visible:
