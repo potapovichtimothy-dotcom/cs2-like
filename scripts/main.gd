@@ -163,6 +163,8 @@ var pause_quality_buttons := {}
 var hud_menu_button: Button
 var device_name := "Клавиатура + мышь"
 var device_kind := "keyboard"
+var live_device_kind := ""
+var live_device_name := ""
 var status_message := "ВЫБЕРИТЕ СТОРОНУ"
 var message_timer := 0.0
 var allies: Array[Dictionary] = []
@@ -275,6 +277,8 @@ const LOCAL_BODY_LAYER := 1 << 19
 func _ready() -> void:
 	get_window().title = "STRIKEZONE: TACTICAL"
 	_update_quality_flags()
+	live_device_kind = "touch" if _is_touch_platform() else "keyboard"
+	live_device_name = "СЕНСОРНЫЙ ЭКРАН" if _is_touch_platform() else "КЛАВИАТУРА + МЫШЬ"
 	_setup_input()
 	_setup_audio()
 	soldier_fabric_texture = _make_fabric_texture()
@@ -2366,6 +2370,16 @@ func _process(delta: float) -> void:
 			status_message = "ВРЕМЯ ВЫШЛО • ПОБЕДА СПЕЦНАЗА"
 	_update_hud()
 
+func _pad_device_name(index: int) -> String:
+	var name := Input.get_joy_name(index).to_lower()
+	if "dual sense" in name or "dualsense" in name or "playstation 5" in name:
+		return "DUALSENSE (PS5)"
+	if "dualshock" in name or "duala shock" in name or "playstation" in name or "sony" in name:
+		return "DUALSHOCK (PS)"
+	if "xbox" in name or "xinput" in name or "controller" in name or "gamepad" in name:
+		return "XBOX"
+	return Input.get_joy_name(index).to_upper()
+
 func _detect_device() -> void:
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
@@ -2376,19 +2390,8 @@ func _detect_device() -> void:
 			device_name = "КЛАВИАТУРА + МЫШЬ"
 			device_kind = "keyboard"
 		return
-	var name := Input.get_joy_name(pads[0]).to_lower()
-	if "dual sense" in name or "dualsense" in name or "playstation 5" in name:
-		device_name = "DUALSENSE (PS5)"
-		device_kind = "controller"
-	elif "dualshock" in name or "duala shock" in name or "playstation" in name or "sony" in name:
-		device_name = "DUALSHOCK (PS)"
-		device_kind = "controller"
-	elif "xbox" in name or "xinput" in name or "controller" in name or "gamepad" in name:
-		device_name = "XBOX"
-		device_kind = "controller"
-	else:
-		device_name = Input.get_joy_name(pads[0]).to_upper()
-		device_kind = "controller"
+	device_name = _pad_device_name(pads[0])
+	device_kind = "controller"
 
 func _update_player(delta: float) -> void:
 	var movement := Vector2.ZERO
@@ -2995,6 +2998,14 @@ func _end_round(won: bool) -> void:
 	_update_cursor_mode()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if event.device >= 0:
+			live_device_kind = "controller"
+			live_device_name = _pad_device_name(event.device)
+	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
+		if not _is_touch_platform():
+			live_device_kind = "keyboard"
+			live_device_name = "КЛАВИАТУРА + МЫШЬ"
 	if menu_open:
 		if bot_team_buttons.visible and event is InputEventKey and event.pressed:
 			if event.keycode == KEY_1:
@@ -3206,10 +3217,18 @@ func _update_hud() -> void:
 	var team_count := "%s %d   VS   %s %d" % [
 		TEAM_NAMES[player_team], own_count, TEAM_NAMES[enemy_team], enemy_count
 	]
+	var shown_kind := device_kind
+	var shown_name := device_name
+	if _is_touch_platform():
+		shown_kind = "touch"
+		shown_name = "СЕНСОРНЫЙ ЭКРАН"
+	elif live_device_kind != "":
+		shown_kind = live_device_kind
+		shown_name = live_device_name
 	hud_label.text = "%s  СЧЁТ %d:%d  РАУНД %02d  %s\n%s  HP %03d   БРОНЯ %03d     ПАТРОНЫ %02d / %02d     $%04d\n%s  ГРАНАТА: %s ×%d     УСТРОЙСТВО: %s" % [
 		TEAM_NAMES[player_team], score_t, score_ct, round_number, clock,
 		WEAPONS[current_weapon].name, player_health, armor, ammo, reserve_ammo, money,
-		team_count, GRENADE_TYPES[grenade_type].name, int(grenade_counts.get(grenade_type, 0)), device_name
+		team_count, GRENADE_TYPES[grenade_type].name, int(grenade_counts.get(grenade_type, 0)), shown_name
 	]
 	if player_health <= 0 and not game_over:
 		center_label.text = "ВЫ УСТРАНЫ • НАБЛЮДЕНИЕ: %s • Q/E — смена цели" % (spectate_name if spectate_name != "" else "—")
@@ -3221,9 +3240,9 @@ func _update_hud() -> void:
 		crosshair.add_theme_color_override("font_color", Color("#ff5f4a") if hitmarker_timer > 0.0 else Color(0.96, 0.97, 0.95, 0.9))
 	if is_instance_valid(scope_frame):
 		scope_frame.visible = current_weapon == "sniper" and ads_active and player_health > 0 and not buy_open and not game_over
-	match device_kind:
+	match shown_kind:
 		"controller":
-			controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % device_name
+			controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % shown_name
 		"touch":
 			controls_label.text = "СЕНСОРНОЕ УПРАВЛЕНИЕ   ЛЕВЫЙ СТИК — движение   ПРАВЫЙ СТИК — обзор   КНОПКИ СПРАВА — огонь, перезарядка, действие, прыжок, оружие, граната"
 		_:
