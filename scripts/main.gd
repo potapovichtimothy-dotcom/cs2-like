@@ -514,6 +514,8 @@ func _build_city_scene(theme: Dictionary) -> void:
 	var combined := AABB()
 	var has_bounds := false
 	for mi in meshes:
+		if _is_city_decor(mi.name):
+			continue
 		var aabb := mi.global_transform * mi.get_aabb()
 		combined = combined.merge(aabb) if has_bounds else aabb
 		has_bounds = true
@@ -524,6 +526,13 @@ func _build_city_scene(theme: Dictionary) -> void:
 		_add_scene_collision(mi, scale_factor)
 	_add_invisible_bounds()
 
+func _is_city_decor(node_name: String) -> bool:
+	var lower_name := node_name.to_lower()
+	for skip in ["alphamasked", "grass", "ivy", "plant", "flower", "bush", "sphere", "sky"]:
+		if lower_name.contains(skip):
+			return true
+	return false
+
 func _collect_scene_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D and child.mesh != null and child.mesh.get_surface_count() > 0:
@@ -531,10 +540,8 @@ func _collect_scene_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 		_collect_scene_meshes(child, out)
 
 func _add_scene_collision(mi: MeshInstance3D, scale_factor: float) -> void:
-	var lower_name := mi.name.to_lower()
-	for skip in ["alphamasked", "grass", "ivy", "plant", "flower", "bush", "sphere", "sky"]:
-		if lower_name.contains(skip):
-			return
+	if _is_city_decor(mi.name):
+		return
 	var aabb := mi.get_aabb()
 	if maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)) * scale_factor > 120.0:
 		return
@@ -546,6 +553,17 @@ func _add_scene_collision(mi: MeshInstance3D, scale_factor: float) -> void:
 	body.add_child(collision)
 	arena_root.add_child(body)
 	body.global_transform = mi.global_transform
+
+func _city_spawn_point(position: Vector3) -> Vector3:
+	var adjusted := position
+	adjusted.x = clampf(adjusted.x, -19.5, 19.5)
+	adjusted.z = clampf(adjusted.z, -13.5, 13.5)
+	var query := PhysicsRayQueryParameters3D.create(adjusted + Vector3(0, 40, 0), adjusted + Vector3(0, -40, 0))
+	query.collision_mask = 1
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		adjusted.y = hit.position.y + 0.15
+	return adjusted
 
 func _add_invisible_bounds() -> void:
 	for spec in [
@@ -2040,6 +2058,8 @@ func _start_round() -> void:
 	var spawn := Vector3(spawn_x, 0.0, 0.0)
 	if game_mode == "network":
 		spawn = network_spawn_position
+	if current_map == "city":
+		spawn = _city_spawn_point(spawn)
 	player = _make_actor(spawn, TEAM_COLORS[player_team], current_weapon, not low_quality)
 	for child in player.get_children():
 		if child is MeshInstance3D:
@@ -2055,11 +2075,17 @@ func _start_round() -> void:
 	if game_mode == "bots":
 		for i in range(4):
 			var lane := float(i - 2) * 2.0
-			allies.append(_make_bot(player_team, Vector3(spawn_x + (2.0 if player_team == "T" else -2.0), 0.0, lane)))
+			var ally_spawn := Vector3(spawn_x + (2.0 if player_team == "T" else -2.0), 0.0, lane)
+			if current_map == "city":
+				ally_spawn = _city_spawn_point(ally_spawn)
+			allies.append(_make_bot(player_team, ally_spawn))
 		var enemy_spawn_x := 18.0 if player_team == "T" else -18.0
 		for i in range(5):
 			var lane := float(i - 2) * 2.3
-			enemies.append(_make_bot(enemy_team, Vector3(enemy_spawn_x, 0.0, lane)))
+			var enemy_spawn := Vector3(enemy_spawn_x, 0.0, lane)
+			if current_map == "city":
+				enemy_spawn = _city_spawn_point(enemy_spawn)
+			enemies.append(_make_bot(enemy_team, enemy_spawn))
 	status_message = "РАУНД %d • ВЫ ЗА %s" % [round_number, TEAM_NAMES[player_team]]
 	message_timer = 4.0
 	if game_mode == "bots":
