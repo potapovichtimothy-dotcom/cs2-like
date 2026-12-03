@@ -196,6 +196,7 @@ var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_streams: Dictionary = {}
 var sfx_player_index := 0
 var soldier_fabric_texture: Texture2D
+var surface_textures := {}
 var update_request: HTTPRequest
 var update_label: Label
 var update_button: Button
@@ -347,15 +348,15 @@ func _build_arena() -> void:
 	fill.light_color = Color("#b9d2e8")
 	arena_root.add_child(fill)
 
-	_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), theme.ground, true)
-	_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), theme.wall, true)
-	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), theme.wall, true)
-	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true)
-	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true)
-	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false)
-	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false)
-	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
-	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false)
+	_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), theme.ground, true, "concrete")
+	_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
+	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
+	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
+	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
+	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
+	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
+	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
+	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
 	if tier != "low":
 		for hill_index in range(12):
 			var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
@@ -376,13 +377,13 @@ func _build_arena() -> void:
 	for z in range(-14, 15, 4):
 		_add_box(Vector3(0, 0.007, z), Vector3(44, 0.01, 0.025), theme.accent.darkened(0.3), false)
 
-	_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
-	_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
-	_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
-	_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true)
-	_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), theme.crate, true)
-	_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), theme.crate, true)
-	_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), theme.crate, true)
+	_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+	_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+	_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+	_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+	_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
+	_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
+	_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
 
 	var crate_positions := [
 		Vector3(-19, 0.6, -11), Vector3(-19, 1.8, -11), Vector3(-17.4, 0.6, -10.2),
@@ -392,7 +393,7 @@ func _build_arena() -> void:
 		Vector3(-16.5, 0.55, 6.5), Vector3(2.5, 0.55, 0.5),
 	]
 	for crate_position in crate_positions:
-		_add_box(_jitter_prop(crate_position), Vector3(1.2, 1.2, 1.2), theme.crate.darkened(map_rng.randf() * 0.12), true)
+		_add_box(_jitter_prop(crate_position), Vector3(1.2, 1.2, 1.2), theme.crate.darkened(map_rng.randf() * 0.12), true, "wood")
 	var barrel_positions := [
 		Vector3(-20.5, 0.65, 4.0), Vector3(-19.8, 0.65, 5.1), Vector3(20.8, 0.65, -4.5),
 		Vector3(-2.0, 0.65, -12.8), Vector3(16.8, 0.65, 8.8),
@@ -404,15 +405,15 @@ func _build_arena() -> void:
 		Vector3(8, 0.35, 9.5), Vector3(9.4, 0.35, 9.5), Vector3(8.7, 1.0, 9.5),
 	]
 	for sandbag_position in sandbag_positions:
-		_add_box(_jitter_prop(sandbag_position), Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true)
+		_add_box(_jitter_prop(sandbag_position), Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true, "sandbag")
 	var lamp_positions := [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]
 	if int(theme.lamp_count) >= 3:
 		lamp_positions.append(Vector3(-21.5, 0, 13.5))
 	if int(theme.lamp_count) >= 4:
 		lamp_positions.append(Vector3(21.5, 0, -13.5))
 	for lamp_position in lamp_positions:
-		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false)
-		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false)
+		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false, "metal")
+		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false, "metal")
 		if tier != "low":
 			var lamp := OmniLight3D.new()
 			lamp.position = lamp_position + Vector3(0, 5.0, 0)
@@ -472,6 +473,10 @@ func _add_barrel(position: Vector3, color: Color) -> void:
 	material.roughness = 0.6
 	material.metallic = 0.35
 	barrel.material_override = material
+	var barrel_texture := _surface_texture("metal", color)
+	material.albedo_texture = barrel_texture
+	material.uv1_scale = Vector3(3.0, 1.0, 3.0)
+	material.albedo_color = Color.WHITE
 	arena_root.add_child(barrel)
 	var body := StaticBody3D.new()
 	body.position = position
@@ -483,7 +488,7 @@ func _add_barrel(position: Vector3, color: Color) -> void:
 	body.add_child(collision)
 	arena_root.add_child(body)
 
-func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> void:
+func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool, texture_kind := "") -> void:
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -491,6 +496,10 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 	mesh_instance.position = position
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	if texture_kind != "":
+		material.albedo_texture = _surface_texture(texture_kind, color)
+		material.uv1_scale = Vector3.ONE * maxf(maxf(size.x, size.y), size.z) / 3.0
+		material.albedo_color = Color.WHITE
 	mesh.material = material
 	arena_root.add_child(mesh_instance)
 	if solid:
@@ -1948,13 +1957,23 @@ func _make_actor(position: Vector3, color: Color, weapon_id := "rifle", detail :
 	collision.position.y = 0.9
 	actor.add_child(collision)
 	var fabric := _make_soldier_material(color, 0.92)
-	fabric.albedo_texture = soldier_fabric_texture
+	fabric.albedo_texture = _surface_texture("camo", color)
+	fabric.albedo_color = Color.WHITE
 	fabric.uv1_scale = Vector3(3, 3, 3)
 	var armor_material := _make_soldier_material(color.darkened(0.27), 0.78)
+	armor_material.albedo_texture = _surface_texture("camo", color.darkened(0.27))
+	armor_material.albedo_color = Color.WHITE
+	armor_material.uv1_scale = Vector3(3, 3, 3)
 	var dark_material := _make_soldier_material(Color("#202a30"), 0.82)
 	var metal_material := _make_soldier_material(Color("#626a68"), 0.38, 0.62)
+	metal_material.albedo_texture = _surface_texture("metal", Color("#626a68"))
+	metal_material.albedo_color = Color.WHITE
+	metal_material.uv1_scale = Vector3(2, 2, 2)
 	var skin_material := _make_soldier_material(Color("#96715b"), 0.9)
 	var gear_material := _make_soldier_material(color.lightened(0.12), 0.88)
+	gear_material.albedo_texture = _surface_texture("sandbag", color.lightened(0.12))
+	gear_material.albedo_color = Color.WHITE
+	gear_material.uv1_scale = Vector3(4, 4, 4)
 
 	_add_actor_part(actor, CapsuleMesh.new(), Vector3(0, 1.17, 0), fabric, Vector3(0.32, 0.4, 0.28))
 	_add_actor_part(actor, BoxMesh.new(), Vector3(0, 1.2, -0.035), armor_material, Vector3(0.64, 0.62, 0.38))
@@ -1988,6 +2007,9 @@ func _make_actor(position: Vector3, color: Color, weapon_id := "rifle", detail :
 func _add_actor_weapon(actor: Node3D, weapon_id: String, dark_material: Material, metal_material: Material, gear_material: Material) -> void:
 	var weapon: Dictionary = WEAPONS.get(weapon_id, WEAPONS["rifle"])
 	var weapon_color := _make_soldier_material(weapon.color, 0.5, 0.3)
+	weapon_color.albedo_texture = _surface_texture("metal", weapon.color)
+	weapon_color.albedo_color = Color.WHITE
+	weapon_color.uv1_scale = Vector3(3, 1, 3)
 	match weapon_id:
 		"pistol":
 			_add_actor_part(actor, BoxMesh.new(), Vector3(0.23, 1.05, -0.3), dark_material, Vector3(0.07, 0.09, 0.2))
@@ -2012,6 +2034,60 @@ func _make_soldier_material(color: Color, roughness: float, metallic: float = 0.
 	material.roughness = roughness
 	material.metallic = metallic
 	return material
+
+func _surface_texture(kind: String, tint: Color) -> Texture2D:
+	var cache_key := kind + ":" + tint.to_html()
+	if surface_textures.has(cache_key):
+		return surface_textures[cache_key]
+	var size := 128
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = hash(kind)
+	noise.frequency = 0.07
+	noise.fractal_octaves = 4
+	var noise2 := FastNoiseLite.new()
+	noise2.seed = hash(kind) + 7919
+	noise2.frequency = 0.16
+	noise2.fractal_octaves = 2
+	for y in range(size):
+		for x in range(size):
+			var n := noise.get_noise_2d(float(x), float(y))
+			var n2 := noise2.get_noise_2d(float(x), float(y))
+			var shade := clampf(0.74 + n * 0.26 + n2 * 0.09, 0.4, 1.15)
+			var pixel := Color(tint.r * shade, tint.g * shade, tint.b * shade)
+			match kind:
+				"concrete":
+					if x % 32 == 0 or y % 32 == 0:
+						pixel = pixel.darkened(0.16)
+					elif n2 > 0.5:
+						pixel = pixel.darkened(0.1)
+				"metal":
+					if y % 4 == 0:
+						pixel = pixel.darkened(0.07 + maxf(n2, 0.0) * 0.1)
+					if x < 2 or y < 2:
+						pixel = pixel.darkened(0.3)
+				"wood":
+					if x % 32 == 0:
+						pixel = pixel.darkened(0.38)
+					else:
+						var grain := 0.9 + n2 * 0.22
+						pixel = Color(pixel.r * grain, pixel.g * grain * 0.96, pixel.b * grain * 0.88)
+				"sandbag":
+					if (x + y) % 16 < 3 or (x - y + 256) % 16 < 3:
+						pixel = pixel.darkened(0.2)
+					elif n2 > 0.45:
+						pixel = pixel.lightened(0.08)
+				_:
+					if kind.begins_with("camo"):
+						var blob := noise.get_noise_2d(float(x) * 0.55 + 40.0, float(y) * 0.55)
+						if blob > 0.3:
+							pixel = pixel.lightened(0.16)
+						elif blob < -0.32:
+							pixel = pixel.darkened(0.24)
+			image.set_pixel(x, y, pixel)
+	var texture := ImageTexture.create_from_image(image)
+	surface_textures[cache_key] = texture
+	return texture
 
 func _make_fabric_texture() -> Texture2D:
 	var noise := FastNoiseLite.new()
@@ -2048,6 +2124,9 @@ func _rebuild_viewmodel() -> void:
 	var weapon: Dictionary = WEAPONS[current_weapon]
 	var grip := _make_soldier_material(Color("#2a3034"), 0.45, 0.35)
 	var body_mat := _make_soldier_material(weapon.color, 0.5, 0.3)
+	body_mat.albedo_texture = _surface_texture("metal", weapon.color)
+	body_mat.albedo_color = Color.WHITE
+	body_mat.uv1_scale = Vector3(3, 1, 3)
 	var accent := _make_soldier_material(TEAM_COLORS[player_team].darkened(0.1), 0.5, 0.25)
 	var length := 0.3
 	match current_weapon:
