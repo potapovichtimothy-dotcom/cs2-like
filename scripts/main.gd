@@ -1167,11 +1167,11 @@ func _create_hud() -> void:
 	controls_label.anchor_right = 1.0
 	controls_label.anchor_top = 1.0
 	controls_label.anchor_bottom = 1.0
-	controls_label.offset_left = 0
-	controls_label.offset_right = 0
+	controls_label.offset_left = 16
+	controls_label.offset_right = -16
 	controls_label.offset_top = -42
 	controls_label.offset_bottom = -12
-	controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	controls_label.add_theme_font_size_override("font_size", 15)
 	controls_label.add_theme_color_override("font_color", Color("#e0e5e8"))
 	controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   R — перезарядка   B — магазин   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   колесо — смена"
@@ -1825,7 +1825,6 @@ func _create_mobile_controls(root: Control) -> void:
 	mobile_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mobile_controls.visible = _is_touch_platform()
 	root.add_child(mobile_controls)
-	controls_label.visible = not _is_touch_platform()
 	touch_overlay = MobileTouchOverlay.new()
 	touch_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2370,8 +2369,12 @@ func _process(delta: float) -> void:
 func _detect_device() -> void:
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
-		device_name = "КЛАВИАТУРА + МЫШЬ"
-		device_kind = "keyboard"
+		if _is_touch_platform():
+			device_name = "СЕНСОРНЫЙ ЭКРАН"
+			device_kind = "touch"
+		else:
+			device_name = "КЛАВИАТУРА + МЫШЬ"
+			device_kind = "keyboard"
 		return
 	var name := Input.get_joy_name(pads[0]).to_lower()
 	if "dual sense" in name or "dualsense" in name or "playstation 5" in name:
@@ -3218,10 +3221,13 @@ func _update_hud() -> void:
 		crosshair.add_theme_color_override("font_color", Color("#ff5f4a") if hitmarker_timer > 0.0 else Color(0.96, 0.97, 0.95, 0.9))
 	if is_instance_valid(scope_frame):
 		scope_frame.visible = current_weapon == "sniper" and ads_active and player_health > 0 and not buy_open and not game_over
-	if device_kind == "controller":
-		controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % device_name
-	else:
-		controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   ПКМ — прицел   R — перезарядка   B — магазин   G — граната   T — тип   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   TAB — счёт"
+	match device_kind:
+		"controller":
+			controls_label.text = "%s   ЛСТИК — движение   ПРАВЫЙ СТИК — обзор   RT — огонь   LT — прицел   RB/LB — оружие   X — перезарядка   Y — магазин   A — прыжок   B — действие   D-PAD ←/→ — граната   START — дальше" % device_name
+		"touch":
+			controls_label.text = "СЕНСОРНОЕ УПРАВЛЕНИЕ   ЛЕВЫЙ СТИК — движение   ПРАВЫЙ СТИК — обзор   КНОПКИ СПРАВА — огонь, перезарядка, действие, прыжок, оружие, граната"
+		_:
+			controls_label.text = "WASD — движение   мышь — обзор   ЛКМ — огонь   ПКМ — прицел   R — перезарядка   B — магазин   G — граната   T — тип   E — цель   ПРОБЕЛ — прыжок   1-5 — оружие   TAB — счёт"
 	if is_instance_valid(hud_menu_button):
 		hud_menu_button.visible = not menu_open and not game_over and not buy_open
 	if is_instance_valid(scoreboard_panel):
