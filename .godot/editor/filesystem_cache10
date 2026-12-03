@@ -1,6 +1,6 @@
 9cad1ddce9e5a63143ba340c9520626b
-::res://::1796322655
-export_presets.cfg::TextFile::-1::1796322655::0::1::::<><><>0<>0<><>::
+::res://::1796323389
+export_presets.cfg::TextFile::-1::1796323389::0::1::::<><><>0<>0<><>::
 icon.svg::CompressedTexture2D::2814462353495090977::1796139229::1796139255::1::::<><><>0<>0<>2814cb4bf43cdbabb7f159e9de193a17<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
 Main.tscn::PackedScene::-1::1796139880::0::1::::<><><>0<>0<><>::res://scripts/main.gd
 README.md::TextFile::-1::1796321612::0::1::::<><><>0<>0<><>::
@@ -12,7 +12,7 @@ pistol.glb::PackedScene::6390361603671085319::1796320249::1796320350::1::::<><><
 shotgun.glb::PackedScene::846389831763919341::1796320249::1796320350::1::::<><><>0<>0<>2a13acaf0fdcaab52cf6b1d9c83bfe6b<>res://.godot/imported/shotgun.glb-97e7f5e551b698c207eac7dfcd11dea9.scn::
 smg.glb::PackedScene::3235960385573226011::1796320249::1796320350::1::::<><><>0<>0<>c346ae5158be3ce40123f7db978a9337<>res://.godot/imported/smg.glb-409cfc8484c5330eda628d1e33a75d07.scn::
 sniper.glb::PackedScene::4307434651879108651::1796320249::1796320350::1::::<><><>0<>0<>8ec4eb211e56b3b9fdcbb2b141273ab6<>res://.godot/imported/sniper.glb-5707d3b0cef0808f763c1df5102bb2d5.scn::
-::res://dist/::1796322660
+::res://dist/::1796323394
 ::res://dist/Strikezone.AppDir/::1796141297
 Strikezone.svg::CompressedTexture2D::2498128682437778642::1796141008::1796141297::1::::<><><>0<>0<>14d732802569d297020c4ffab7cb624a<>res://.godot/imported/Strikezone.svg-d3d945eb94d6b3a10f0d806f58a3c057.ctex::
 ::res://dist/Strikezone.AppDir/usr/::1796141008
