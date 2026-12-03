@@ -15,7 +15,7 @@ func _run_test() -> void:
 	assert(menu_panel.position.x + menu_panel.size.x <= 640)
 	assert(menu_panel.position.y + menu_panel.size.y <= 360)
 	assert(ProjectSettings.get_setting("display/window/handheld/orientation") == 0)
-	assert(ProjectSettings.get_setting("display/window/stretch/aspect") == "ignore")
+	assert(ProjectSettings.get_setting("display/window/stretch/aspect") == "expand")
 	var mobile_controls: Control = game.get("mobile_controls")
 	assert(mobile_controls.get_child_count() == 7, "Touch overlay, fire button and five action buttons expected")
 	var mobile_fire_button: Button = game.get("mobile_fire_button")
