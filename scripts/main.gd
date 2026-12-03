@@ -119,6 +119,19 @@ const MAPS := {
 		"lamp": Color("#ffd9a0"), "site_a": Color("#cf8f45"), "site_b": Color("#4f9fe0"),
 		"lamp_count": 3,
 	},
+	"city": {
+		"name": "ПОСЛЕВОЕННЫЙ ГОРОД",
+		"sky_top": Color("#5f7186"), "sky_horizon": Color("#d9c49a"),
+		"ground_bottom": Color("#5c4f3d"), "ground_horizon": Color("#9c8a6d"),
+		"fog": Color("#c2ac8c"), "fog_density": 0.005, "fog_sky": 0.5,
+		"sun_color": Color("#ffe7c0"), "sun_energy": 1.25, "fill_energy": 0.3,
+		"ambient": 0.6, "ground": Color("#4c4234"), "wall": Color("#6a6257"),
+		"accent": Color("#5a5348"), "crate": Color("#7a6244"), "hill": Color("#4c5240"),
+		"lamp": Color("#ffd9a0"), "site_a": Color("#e0a35c"), "site_b": Color("#6ab0ff"),
+		"lamp_count": 0,
+		"scene": "res://assets/maps/postwar_city.glb",
+		"scene_scale": 0.3,
+	},
 }
 
 var player: CharacterBody3D
@@ -371,79 +384,82 @@ func _build_arena() -> void:
 	fill.light_color = Color("#b9d2e8")
 	arena_root.add_child(fill)
 
-	_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), theme.ground, true, "concrete")
-	_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
-	_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
-	_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
-	_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
-	_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
-	_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
-	_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
-	_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
-	if tier != "low":
-		for hill_index in range(12):
-			var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
-			var hill_radius := 33.0 + float(hill_index % 3) * 2.5
-			var hill_position := Vector3(cos(hill_angle) * hill_radius, -1.5, sin(hill_angle) * hill_radius * 0.78)
-			_add_box(hill_position, Vector3(9.0 + float(hill_index % 4) * 2.0, 5.0 + float(hill_index % 3) * 1.6, 7.0 + float((hill_index + 1) % 3) * 2.0), theme.hill.darkened(float(hill_index % 4) * 0.06), false)
-		for site_light_position in [SITE_A, SITE_B]:
-			var site_light := OmniLight3D.new()
-			site_light.position = site_light_position + Vector3(0, 3.4, 0)
-			site_light.light_color = theme.lamp
-			site_light.light_energy = 1.1
-			site_light.omni_range = 9.0
-			arena_root.add_child(site_light)
-
-	for x in range(-20, 22, 4):
-		for z in range(-14, 15, 4):
-			_add_box(Vector3(x, 0.006, z), Vector3(0.025, 0.01, 30), theme.accent.darkened(0.3), false)
-	for z in range(-14, 15, 4):
-		_add_box(Vector3(0, 0.007, z), Vector3(44, 0.01, 0.025), theme.accent.darkened(0.3), false)
-
-	_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
-	_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
-	_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
-	_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
-	_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
-	_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
-	_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
-
-	var crate_positions := [
-		Vector3(-19, 0.6, -11), Vector3(-19, 1.8, -11), Vector3(-17.4, 0.6, -10.2),
-		Vector3(18.5, 0.6, 11), Vector3(18.5, 1.8, 11), Vector3(20, 0.6, 12.4),
-		Vector3(-4, 0.55, 12.5), Vector3(4, 0.55, -12.5),
-		Vector3(6.5, 0.55, 3.5), Vector3(-8.5, 0.55, -4.0), Vector3(13.5, 0.55, -3.0),
-		Vector3(-16.5, 0.55, 6.5), Vector3(2.5, 0.55, 0.5),
-	]
-	for crate_position in crate_positions:
-		_add_box(_jitter_prop(crate_position), Vector3(1.2, 1.2, 1.2), theme.crate.darkened(map_rng.randf() * 0.12), true, "wood")
-	var barrel_positions := [
-		Vector3(-20.5, 0.65, 4.0), Vector3(-19.8, 0.65, 5.1), Vector3(20.8, 0.65, -4.5),
-		Vector3(-2.0, 0.65, -12.8), Vector3(16.8, 0.65, 8.8),
-	]
-	for barrel_position in barrel_positions:
-		_add_barrel(_jitter_prop(barrel_position), Color("#4d5d52") if map_rng.randf() > 0.4 else Color("#7a4a38"))
-	var sandbag_positions := [
-		Vector3(-11, 0.35, -8.5), Vector3(-9.6, 0.35, -8.5), Vector3(-10.3, 1.0, -8.5),
-		Vector3(8, 0.35, 9.5), Vector3(9.4, 0.35, 9.5), Vector3(8.7, 1.0, 9.5),
-	]
-	for sandbag_position in sandbag_positions:
-		_add_box(_jitter_prop(sandbag_position), Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true, "sandbag")
-	var lamp_positions := [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]
-	if int(theme.lamp_count) >= 3:
-		lamp_positions.append(Vector3(-21.5, 0, 13.5))
-	if int(theme.lamp_count) >= 4:
-		lamp_positions.append(Vector3(21.5, 0, -13.5))
-	for lamp_position in lamp_positions:
-		_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false, "metal")
-		_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false, "metal")
+	if str(theme.get("scene", "")) != "":
+		_build_city_scene(theme)
+	else:
+		_add_box(Vector3(0, -0.5, 0), Vector3(44, 1, 30), theme.ground, true, "concrete")
+		_add_box(Vector3(0, 2, -15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
+		_add_box(Vector3(0, 2, 15.5), Vector3(44, 4, 1), theme.wall, true, "concrete")
+		_add_box(Vector3(-22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
+		_add_box(Vector3(22.5, 2, 0), Vector3(1, 4, 30), theme.wall, true, "concrete")
+		_add_box(Vector3(0, 4.15, -15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
+		_add_box(Vector3(0, 4.15, 15.5), Vector3(44.4, 0.3, 1.2), theme.accent, false, "metal")
+		_add_box(Vector3(-22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
+		_add_box(Vector3(22.5, 4.15, 0), Vector3(1.2, 0.3, 30.4), theme.accent, false, "metal")
 		if tier != "low":
-			var lamp := OmniLight3D.new()
-			lamp.position = lamp_position + Vector3(0, 5.0, 0)
-			lamp.light_color = theme.lamp
-			lamp.light_energy = 2.4 if current_map == "night" else 1.6
-			lamp.omni_range = 14.0 if current_map == "night" else 12.0
-			arena_root.add_child(lamp)
+			for hill_index in range(12):
+				var hill_angle := float(hill_index) * TAU / 12.0 + 0.26
+				var hill_radius := 33.0 + float(hill_index % 3) * 2.5
+				var hill_position := Vector3(cos(hill_angle) * hill_radius, -1.5, sin(hill_angle) * hill_radius * 0.78)
+				_add_box(hill_position, Vector3(9.0 + float(hill_index % 4) * 2.0, 5.0 + float(hill_index % 3) * 1.6, 7.0 + float((hill_index + 1) % 3) * 2.0), theme.hill.darkened(float(hill_index % 4) * 0.06), false)
+			for site_light_position in [SITE_A, SITE_B]:
+				var site_light := OmniLight3D.new()
+				site_light.position = site_light_position + Vector3(0, 3.4, 0)
+				site_light.light_color = theme.lamp
+				site_light.light_energy = 1.1
+				site_light.omni_range = 9.0
+				arena_root.add_child(site_light)
+
+		for x in range(-20, 22, 4):
+			for z in range(-14, 15, 4):
+				_add_box(Vector3(x, 0.006, z), Vector3(0.025, 0.01, 30), theme.accent.darkened(0.3), false)
+		for z in range(-14, 15, 4):
+			_add_box(Vector3(0, 0.007, z), Vector3(44, 0.01, 0.025), theme.accent.darkened(0.3), false)
+
+		_add_box(Vector3(-6, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+		_add_box(Vector3(1, 1.1, -6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+		_add_box(Vector3(-6, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+		_add_box(Vector3(1, 1.1, 6), Vector3(4.0, 2.2, 1.0), theme.accent, true, "concrete")
+		_add_box(Vector3(-13, 0.65, 0), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
+		_add_box(Vector3(10, 0.65, -7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
+		_add_box(Vector3(10, 0.65, 7), Vector3(2.2, 1.3, 2.2), theme.crate, true, "wood")
+
+		var crate_positions := [
+			Vector3(-19, 0.6, -11), Vector3(-19, 1.8, -11), Vector3(-17.4, 0.6, -10.2),
+			Vector3(18.5, 0.6, 11), Vector3(18.5, 1.8, 11), Vector3(20, 0.6, 12.4),
+			Vector3(-4, 0.55, 12.5), Vector3(4, 0.55, -12.5),
+			Vector3(6.5, 0.55, 3.5), Vector3(-8.5, 0.55, -4.0), Vector3(13.5, 0.55, -3.0),
+			Vector3(-16.5, 0.55, 6.5), Vector3(2.5, 0.55, 0.5),
+		]
+		for crate_position in crate_positions:
+			_add_box(_jitter_prop(crate_position), Vector3(1.2, 1.2, 1.2), theme.crate.darkened(map_rng.randf() * 0.12), true, "wood")
+		var barrel_positions := [
+			Vector3(-20.5, 0.65, 4.0), Vector3(-19.8, 0.65, 5.1), Vector3(20.8, 0.65, -4.5),
+			Vector3(-2.0, 0.65, -12.8), Vector3(16.8, 0.65, 8.8),
+		]
+		for barrel_position in barrel_positions:
+			_add_barrel(_jitter_prop(barrel_position), Color("#4d5d52") if map_rng.randf() > 0.4 else Color("#7a4a38"))
+		var sandbag_positions := [
+			Vector3(-11, 0.35, -8.5), Vector3(-9.6, 0.35, -8.5), Vector3(-10.3, 1.0, -8.5),
+			Vector3(8, 0.35, 9.5), Vector3(9.4, 0.35, 9.5), Vector3(8.7, 1.0, 9.5),
+		]
+		for sandbag_position in sandbag_positions:
+			_add_box(_jitter_prop(sandbag_position), Vector3(1.5, 0.7, 0.8), Color("#6f6248"), true, "sandbag")
+		var lamp_positions := [Vector3(-21.5, 0, -13.5), Vector3(21.5, 0, 13.5)]
+		if int(theme.lamp_count) >= 3:
+			lamp_positions.append(Vector3(-21.5, 0, 13.5))
+		if int(theme.lamp_count) >= 4:
+			lamp_positions.append(Vector3(21.5, 0, -13.5))
+		for lamp_position in lamp_positions:
+			_add_box(lamp_position + Vector3(0, 2.6, 0), Vector3(0.18, 5.2, 0.18), Color("#3c454b"), false, "metal")
+			_add_box(lamp_position + Vector3(0, 5.3, 0), Vector3(1.4, 0.18, 0.5), Color("#3c454b"), false, "metal")
+			if tier != "low":
+				var lamp := OmniLight3D.new()
+				lamp.position = lamp_position + Vector3(0, 5.0, 0)
+				lamp.light_color = theme.lamp
+				lamp.light_energy = 2.4 if current_map == "night" else 1.6
+				lamp.omni_range = 14.0 if current_map == "night" else 12.0
+				arena_root.add_child(lamp)
 
 	var site := MeshInstance3D.new()
 	var site_mesh := CylinderMesh.new()
@@ -482,6 +498,72 @@ func _build_arena() -> void:
 	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	site_b_ring.material_override = ring_material
 	arena_root.add_child(site_b_ring)
+
+func _build_city_scene(theme: Dictionary) -> void:
+	var scene_path := str(theme.get("scene", ""))
+	var packed := load(scene_path) as PackedScene if ResourceLoader.exists(scene_path) else null
+	if packed == null:
+		push_warning("Map scene missing: " + scene_path)
+		return
+	var city := packed.instantiate()
+	var scale_factor := float(theme.get("scene_scale", 1.0))
+	city.scale = Vector3.ONE * scale_factor
+	arena_root.add_child(city)
+	var meshes: Array[MeshInstance3D] = []
+	_collect_scene_meshes(city, meshes)
+	var combined := AABB()
+	var has_bounds := false
+	for mi in meshes:
+		var aabb := mi.global_transform * mi.get_aabb()
+		combined = combined.merge(aabb) if has_bounds else aabb
+		has_bounds = true
+	if has_bounds:
+		city.position.x -= combined.get_center().x
+		city.position.z -= combined.get_center().z
+	for mi in meshes:
+		_add_scene_collision(mi, scale_factor)
+	_add_invisible_bounds()
+
+func _collect_scene_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh != null and child.mesh.get_surface_count() > 0:
+			out.append(child)
+		_collect_scene_meshes(child, out)
+
+func _add_scene_collision(mi: MeshInstance3D, scale_factor: float) -> void:
+	var lower_name := mi.name.to_lower()
+	for skip in ["alphamasked", "grass", "ivy", "plant", "flower", "bush", "sphere", "sky"]:
+		if lower_name.contains(skip):
+			return
+	var aabb := mi.get_aabb()
+	if maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)) * scale_factor > 120.0:
+		return
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var collision := CollisionShape3D.new()
+	collision.shape = mi.mesh.create_trimesh_shape()
+	body.add_child(collision)
+	arena_root.add_child(body)
+	body.global_transform = mi.global_transform
+
+func _add_invisible_bounds() -> void:
+	for spec in [
+		[Vector3(0, 2, -15.5), Vector3(44, 4, 1)],
+		[Vector3(0, 2, 15.5), Vector3(44, 4, 1)],
+		[Vector3(-22.5, 2, 0), Vector3(1, 4, 30)],
+		[Vector3(22.5, 2, 0), Vector3(1, 4, 30)],
+	]:
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = spec[1]
+		collision.shape = shape
+		body.add_child(collision)
+		body.position = spec[0]
+		arena_root.add_child(body)
 
 func _add_barrel(position: Vector3, color: Color) -> void:
 	var barrel := MeshInstance3D.new()
