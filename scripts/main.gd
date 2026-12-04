@@ -269,6 +269,9 @@ var scoreboard_visible := false
 var ads_held := false
 var fp_body: Node3D
 var step_timer := 0.0
+var last_safe_position := Vector3.ZERO
+var safe_position_timer := 0.0
+var round_spawn_position := Vector3.ZERO
 var step_side := 1.0
 var capture_tick_timer := 0.0
 var prev_ads_active := false
@@ -2060,6 +2063,8 @@ func _start_round() -> void:
 		spawn = network_spawn_position
 	if current_map == "city":
 		spawn = _city_spawn_point(spawn)
+	round_spawn_position = spawn
+	last_safe_position = spawn
 	player = _make_actor(spawn, TEAM_COLORS[player_team], current_weapon, not low_quality)
 	for child in player.get_children():
 		if child is MeshInstance3D:
@@ -2541,6 +2546,17 @@ func _update_player(delta: float) -> void:
 	player.position.x = clampf(player.position.x, -21.2, 21.2)
 	player.position.z = clampf(player.position.z, -14.2, 14.2)
 	player.rotation.y = player_yaw
+	if player.is_on_floor() and player.global_position.y > -1.0:
+		safe_position_timer -= delta
+		if safe_position_timer <= 0.0:
+			safe_position_timer = 0.5
+			last_safe_position = player.global_position
+	elif player.global_position.y < -3.0:
+		var back := last_safe_position if last_safe_position != Vector3.ZERO else round_spawn_position
+		player.global_position = back
+		player.velocity = Vector3.ZERO
+		status_message = "ВОЗВРАТ НА БЕЗОПАСНУЮ ПОЗИЦИЮ"
+		message_timer = 2.0
 	var bob_factor := minf(movement.length(), 1.0) if player.is_on_floor() else 0.0
 	bob_time += delta * 9.0 * bob_factor
 	camera.position.y = 1.55 + sin(bob_time) * 0.028 * bob_factor
